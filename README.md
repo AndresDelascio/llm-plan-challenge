@@ -147,13 +147,16 @@ For a real example, read the [camera-swap decision log](challenge/shot-tracker-n
 
 ## Reproduce
 
-42 offline tests cover both CLI adapters, the outcome grader, the missing-fact suite, the regrade sample and the intervals, with no model calls. The dry run prints the benchmark plan without calling a reviewer. CI runs these on Linux, Windows and macOS with Python 3.9 and 3.13.
+46 offline tests cover both CLI adapters, the outcome grader, the missing-fact suite, the regrade sample and the intervals, with no model calls. Three of them check that every number on this page and in the tables in [docs/](docs/) still matches the saved runs. The dry run prints the benchmark plan without calling a reviewer. CI runs these on Linux, Windows and macOS with Python 3.9 and 3.13.
 
 ```sh
 python -B -m unittest discover -s tests -v
 python evals/plan-review/run_benchmark.py --suite full --dry-run
 python evals/intervals.py
+python evals/check_numbers.py
 ```
+
+`check_numbers.py` recomputes the quoted numbers from `runs/` with the existing reporters and prints each one with `ok` or `MISSING`. It does not cover the per-run pilot tokens in [docs/benchmarks.md](docs/benchmarks.md), which were copied by hand from `challenge/`.
 
 What changed and when is in [CHANGELOG.md](CHANGELOG.md). What each run folder holds is in [runs/README.md](runs/README.md).
 
