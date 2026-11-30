@@ -79,6 +79,16 @@ def grader_agreement():
     return sum(first[k] == second[k] for k in first), len(first)
 
 
+def critique_size(provider):
+    """Median words and median graded issues of one reviewer's blind critiques in portfolio-score."""
+    folder = RUNS / "portfolio-score"
+    ids = [m["blind_id"] for m in json.loads((folder / "mapping.json").read_text(encoding="utf-8"))
+           if m.get("blind_id") and m["provider"] == provider]
+    issues = [sum(j["blind_id"] == b for j in jsonl(folder / "judgments.jsonl")) for b in ids]
+    words = [len((folder / "blind" / f"{b}.md").read_text(encoding="utf-8").split()) for b in ids]
+    return whole(median(words)), whole(median(issues))
+
+
 def stakes_runs():
     key = {row["id"]: row for row in jsonl(REVIEW / "answer-key.jsonl")}
     pair = {row["pair"]: row["stakes"] for row in jsonl(REVIEW / "stakes.jsonl")}
@@ -195,7 +205,10 @@ def collect():
         show = lambda p: "100%" if p == 1 else f"{100 * p:.1f}%"
         return f"| {frac(pair)} | {show(low)} to {show(high)} |"
 
+    size = {p: critique_size(p) for p in ("codex", "claude")}
     readme = [
+        "the median Codex critique has {} words and {} issues, the median Claude one {} words and {} issues"
+        .format(*size["codex"], *size["claude"]),
         f"raised {sum(raised.values())} issues, and I accepted all {acc['accepted_union']} before writing any code",
         f"the two reviewers raised {sum(raised.values())} distinct issues and I accepted all {acc['accepted_union']}. "
         f"Claude raised {acc['claude']} of them and Codex {acc['codex']}. Only {acc['shared']} were raised by both.",
