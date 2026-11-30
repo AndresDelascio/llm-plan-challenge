@@ -178,6 +178,38 @@ class ReviewTests(unittest.TestCase):
             runner.run_limited([sys.executable, "-c", grandchild], input="", cwd=None, env=None, timeout=2)
         self.assertLess(monotonic() - started, 15)
 
+    def test_full_rubric_reaches_claude_through_a_shell_shim(self):
+        # A fake `claude` behind a real shim (.cmd on Windows, sh elsewhere) records the system
+        # prompt it ends up with. On Windows, cmd.exe cuts a multi-line argument at the first newline.
+        import os
+        import sys
+        fake = self.project / "fake_claude.py"
+        seen = self.project / "seen.json"
+        fake.write_text(
+            "import json, sys\n"
+            "a = sys.argv[1:]\n"
+            "if '--system-prompt-file' in a:\n"
+            "    prompt = open(a[a.index('--system-prompt-file') + 1], 'rb').read().decode('utf-8')\n"
+            "else:\n"
+            "    prompt = a[a.index('--system-prompt') + 1]\n"
+            f"json.dump({{'prompt': prompt, 'stdin': sys.stdin.buffer.read().decode('utf-8')}}, open({str(seen)!r}, 'w'))\n"
+            f"print({claude_result(CLEAR)!r})\n", encoding="utf-8")
+        if os.name == "nt":
+            shim = self.project / "claude.cmd"
+            shim.write_text(f'@echo off\n"{sys.executable}" "{fake}" %*\n', encoding="utf-8")
+        else:
+            shim = self.project / "claude"
+            shim.write_text(f'#!/bin/sh\nexec "{sys.executable}" "{fake}" "$@"\n', encoding="utf-8")
+            shim.chmod(0o755)
+        rubric = runner.RUBRIC.read_text(encoding="utf-8").strip()
+        self.assertIn("\n", rubric)
+        with patch.object(runner.shutil, "which", return_value=str(shim)):
+            answer, _, _ = runner.review("claude", "Goal: x\n1. step", rubric)
+        self.assertEqual(answer, CLEAR)
+        got = json.loads(seen.read_text(encoding="utf-8"))
+        self.assertEqual(got["prompt"], rubric)
+        self.assertEqual(got["stdin"].replace("\r\n", "\n"), "=== PLAN ===\nGoal: x\n1. step")
+
     def test_input_limits_and_collision_stop_before_cli_call(self):
         for text in ("", "word " * 501, "é" * 2049):
             self.plan.write_text(text, encoding="utf-8")

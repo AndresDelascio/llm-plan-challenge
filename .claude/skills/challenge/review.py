@@ -139,7 +139,7 @@ def review(provider, plan, rubric, model=None, effort=None):
         flags = [
             "-p", "--safe-mode", "--tools", "", "--strict-mcp-config", "--effort", effort,
             "--max-turns", "1", "--no-session-persistence", "--output-format", "json",
-            "--system-prompt", rubric, *model_flags,
+            *model_flags,
         ]
         parser = parse_claude
         stdin = "=== PLAN ===\n" + plan
@@ -147,7 +147,16 @@ def review(provider, plan, rubric, model=None, effort=None):
     env = os.environ.copy()
     if provider == "claude":
         env.pop("CLAUDECODE", None)  # Start a fresh process even when the writer is Claude.
-    with tempfile.TemporaryDirectory(prefix="plan-challenge-") as cwd:
+    with tempfile.TemporaryDirectory(prefix="plan-challenge-") as scratch:
+        cwd = Path(scratch, "cwd")  # stays empty, so the reviewer has nothing to read
+        cwd.mkdir()
+        if provider == "claude":
+            # The rubric goes in a file, not in an argument. Through a Windows .cmd shim, cmd.exe
+            # cuts an argument at its first newline (measured: 604 characters sent, 241 received),
+            # so the reviewer lost the format rules without any error.
+            prompt_file = Path(scratch, "system-prompt.md")
+            prompt_file.write_bytes(rubric.encode("utf-8"))  # bytes: no newline translation
+            flags += ["--system-prompt-file", str(prompt_file)]
         result = run_limited([executable, *flags], input=stdin, cwd=cwd, env=env, timeout=TIMEOUT)
     if result.returncode:
         details = (result.stdout + result.stderr).lower()
