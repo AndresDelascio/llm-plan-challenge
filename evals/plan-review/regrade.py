@@ -4,6 +4,7 @@ can grade. Rules are in regrade.md. Run from the repository root."""
 
 import argparse
 import csv
+from datetime import datetime, timezone
 import json
 from pathlib import Path
 import random
@@ -77,6 +78,7 @@ def regrade(items):
                 row = {"item": it["item"], "judgment": word if word in JUDGMENTS else None, "reply": answer.strip()}
             except (review.ReviewError, subprocess.TimeoutExpired) as problem:
                 row = {"item": it["item"], "judgment": None, "reply": None, "error": str(problem)}
+            row["utc"] = datetime.now(timezone.utc).isoformat(timespec="seconds")  # rows before 2026-11-30 have none
             log.write(json.dumps(row) + "\n")
             log.flush()
             print(f"item {it['item']:02d}: {row['judgment']}", flush=True)

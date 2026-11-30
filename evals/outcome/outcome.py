@@ -3,6 +3,7 @@ Rules are in outcome.md. Every model call goes through the skill's own review.re
 in an empty temporary folder with tools off. Hidden tests decide pass or fail; no AI grades anything."""
 
 import argparse
+from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
@@ -75,8 +76,8 @@ def asks(text, plan):
 # with the hidden ones. (The first live run pasted code and tests into one file; see outcome.md.)
 # The hidden tests are fed to Python on stdin, so there is no test file for the answer to open,
 # and a pass only counts with a random token that is set after the answer has been imported.
-# ponytail: same process, so code that walks the caller's stack frames could still find the
-# token; run the tests in a container if the builder is ever treated as hostile.
+# Limit: the tests run in the same process, so code that walks the caller's stack frames could
+# still find the token. Run them in a container if the builder is ever treated as hostile.
 HEADER = '''
 import os as _os, sys as _sys
 _sys.path.insert(0, _os.getcwd())
@@ -182,7 +183,8 @@ def one_run(arm, task, suite="full"):
             solved_at = attempt  # 0 means the first build passed
             break
     return {"arm": arm, "task": task, "suite": suite, "asked_and_answered": answered,
-            "solved_at": solved_at, "note": note, "steps": steps}
+            "solved_at": solved_at, "note": note, "steps": steps,
+            "utc": datetime.now(timezone.utc).isoformat(timespec="seconds")}  # run end; older runs have none
 
 
 def run(arm, out, suite="full"):

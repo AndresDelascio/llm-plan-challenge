@@ -3,6 +3,7 @@ and a stakes check. Rules are in followup.md. Calls go through the skill's own r
 so they run in an empty temporary folder with tools off, like the reviewers."""
 
 import argparse
+from datetime import datetime, timezone
 import json
 from pathlib import Path
 import random
@@ -73,7 +74,8 @@ def run(planned, out):
                 (out / f"{name}.usage.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
             except (review.ReviewError, subprocess.TimeoutExpired) as problem:
                 error = str(problem)  # a failed call is logged and never rerun
-            log.write(json.dumps({"name": name, "ok": error is None, "error": error}) + "\n")
+            utc = datetime.now(timezone.utc).isoformat(timespec="seconds")  # rows before 2026-11-30 have none
+            log.write(json.dumps({"name": name, "ok": error is None, "error": error, "utc": utc}) + "\n")
             log.flush()
             print(f"{name}: {error or 'saved'}", flush=True)
 

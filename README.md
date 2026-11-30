@@ -137,23 +137,31 @@ For a real example, read the [camera-swap decision log](challenge/shot-tracker-n
 - **"All passed" is not 100%.** 12 of 12 is consistent with a true pass rate as low as 73.5% (exact 95% interval, [all intervals](docs/portfolio-results.md#how-sure-are-the-counts)). Ties at the ceiling cannot rank two methods.
 - **It is not independent validation.** The plans are synthetic and were written with AI help. Twelve plans is a small set, and two reads of the same plan are related.
 - **No person checked the grading, and the two AI graders disagree.** The grader is Claude, which is also one of the two reviewers. On 30 extra findings, a Codex grader agreed with it only 16 times. Codex rejected 8 of 11 Claude-written findings that Claude had accepted, and none of Codex's. Each grader favoured its own family, so the extra-finding counts (and the "second read" result) are one grader's view. A blind sheet for a person is ready. ([details](docs/portfolio-results.md#follow-up-a-second-grader-from-the-other-family-2026-11-20))
+- **The blinding only hides file names.** The scorer renames each critique to a random id, but it writes the id-to-reviewer table (`mapping.json`) in the same folder as the blind copies. The critiques also look different: the median Codex critique has 115 words and 2 issues, the median Claude one 263 words and 5 issues. A grader could tell the two apart, so "blind" means the label was hidden, not the source.
+- **The main grader's prompt and model were not saved.** The rules it followed are in [scoring.md](evals/plan-review/scoring.md), and its rows are in `runs/portfolio-score/`, but not the exact prompt or model version. The grading cannot be rerun exactly.
+- **The second grader changed more than the model.** The Codex regrade used its own frozen prompt and saw one finding at a time with the plan. The Claude grader saw whole critiques. So the 16 of 30 agreement mixes three changes: model family, prompt and context. It does not show which one caused the split.
+- **Runs went in a fixed order.** The runner goes through the plans in name order, repeat 1 before repeat 2, with no shuffling. The two reviewers ran as separate batches on 2026-11-19: Codex first, Claude about two hours later. Any drift, such as service load or rate limits, lines up with reviewer and plan order instead of averaging out.
+- **Most older rows have no time.** The benchmark runs record when each call finished. The follow-up, outcome and regrade rows did not until 2026-11-30, so their order and timing cannot be checked from the files.
 - **It does not say which reviewer catches more blockers.** Both hit the ceiling. The case for Claude on important plans rests on the extra findings, not on recall.
 - **Dollar cost is unknown for Codex.** Its CLI does not report cost, and tokens are not dollars.
 - **Effort settings differ** (Codex low, Claude medium), as the skill ships them. I reran Codex at medium to check: it took twice as long (13.9 s), found the same 18 of 18 blockers, and did not add valid findings (12 against 17 at low, within grading noise). Claude's lead in extra findings is not explained by the effort setting. ([follow-up](docs/portfolio-results.md#follow-up-codex-at-medium-effort)) The Codex CLI did not report which model it used.
 - **It does not show that the review beats a simple rewrite.** On the planted flaws both fixed everything, so that test hit its ceiling. Real plans with context outside the plan text are not tested.
-- **The outcome tests are small.** With every fact in the prompt, plain chat passed everything. With facts left out, chat that may ask matched planning, but the simulated user handed over every fact for any question, and six small functions need only one round of questions. Neither test shows whether planning helps on large or hard-to-check work, which is where I use the tool. My first outcome grader miscounted 19 correct builds as failures; it was fixed and the replies regraded ([details](docs/portfolio-results.md)).
+- **The outcome tests are small.** With every fact in the prompt, plain chat passed everything. With facts left out, chat that may ask matched planning, but the simulated user handed over every fact for any question, and six small functions need only one round of questions. Neither test shows whether planning helps on large or hard-to-check work, which is where I use the tool. My first outcome grader miscounted 21 correct builds as failures; it was fixed and the replies regraded ([details](docs/portfolio-results.md)).
 - **The stakes rule was fixed after seeing its miss.** The reworded rule scored 16 of 16 with both models, including four new held-out plans, but I wrote those plans and their labels.
 - **In the pilot I accepted every issue**, so it shows which reviewer raised more, not which was more often right.
 
 ## Reproduce
 
-42 offline tests cover both CLI adapters, the outcome grader, the missing-fact suite, the regrade sample and the intervals, with no model calls. The dry run prints the benchmark plan without calling a reviewer. CI runs these on Linux, Windows and macOS with Python 3.9 and 3.13.
+49 offline tests cover both CLI adapters, the outcome grader, the missing-fact suite, the regrade sample and the intervals, with no model calls. Three of them check that every number on this page and in the tables in [docs/](docs/) still matches the saved runs. The dry run prints the benchmark plan without calling a reviewer. CI runs these on Linux, Windows and macOS with Python 3.9 and 3.13.
 
 ```sh
 python -B -m unittest discover -s tests -v
 python evals/plan-review/run_benchmark.py --suite full --dry-run
 python evals/intervals.py
+python evals/check_numbers.py
 ```
+
+`check_numbers.py` recomputes the quoted numbers from `runs/` with the existing reporters and prints each one with `ok` or `MISSING`. It does not cover the per-run pilot tokens in [docs/benchmarks.md](docs/benchmarks.md), which were copied by hand from `challenge/`.
 
 What changed and when is in [CHANGELOG.md](CHANGELOG.md). What each run folder holds is in [runs/README.md](runs/README.md).
 

@@ -6,7 +6,8 @@ true uncertainty is wider than printed here."""
 
 from math import comb
 
-# (what was counted, passes, trials), copied from the results page
+# (what was counted, passes, trials), copied from the results page.
+# tests/test_numbers.py checks each pair against the saved runs.
 COUNTS = [
     ("Outcome test, first builds that passed (each arm)", 12, 12),
     ("Planted blockers found (each reviewer)", 18, 18),

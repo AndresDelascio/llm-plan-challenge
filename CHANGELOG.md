@@ -4,6 +4,11 @@ Dates are when the work was committed. Each benchmark froze its rules in a commi
 
 ## Unreleased
 
+- **Fix, Claude reviewer on Windows:** the rubric was passed as a multi-line `--system-prompt` argument. When `claude` is a `.cmd` shim (an npm install), cmd.exe cut it at the first newline, so the reviewer got 241 of 604 characters and lost the format rules. The rubric now goes in a temporary file through `--system-prompt-file`. A test with a fake shim covers it. My benchmark machine resolves the native `claude.exe`, which is not a shim. Nothing in this repository documents either stdin or the file flag for the system prompt, and the new flag is not yet tested with a live call. I chose the flag because it fails loudly: a CLI that does not know it should exit with an error, and the runner then stops with `NOT CHALLENGED` instead of reviewing without the rubric. That exit behaviour is an assumption. **If you installed the skill or plugin before this change, install it again to get the fix.**
+
+- **Correction, outcome test:** the grader bug had failed 21 correct first builds, not 19. The run files show 12, 5, 5 and 5 first-build passes as first recorded, and 12 in every arm after the regrade. The pages now say 21.
+- **Limits:** the README now says that the blinding hides only file names, that the main grader's prompt and model were not saved, that the second grader changed prompt and context as well as model, that runs went in a fixed order, and that older follow-up, outcome and regrade rows have no time.
+- **Timestamps:** new rows from the follow-up, outcome and regrade scripts carry a `utc` field. Rows recorded before this change have no time, and the reports read both.
 - **Runner:** a timeout now also stops the CLI's child processes. On Windows the CLIs are `.cmd` shims, and a 2 s timeout used to return after 20 s because Node kept the output pipe open.
 - **Outcome grader:** the model's code now runs with no environment variables, so it cannot read API keys.
 - **Results:** exact 95% intervals for every pass count ([evals/intervals.py](evals/intervals.py)). 12 of 12 means at least 73.5%, not 100%.
@@ -16,7 +21,7 @@ Dates are when the work was committed. Each benchmark froze its rules in a commi
 
 ## 2026-11-20
 
-- **Outcome test:** four ways to build six small functions, 12 runs each, judged by hidden tests. All 48 first builds passed. A grader bug that had failed 19 correct builds was fixed, and the saved replies were regraded. A second fix stops an answer from faking a pass.
+- **Outcome test:** four ways to build six small functions, 12 runs each, judged by hidden tests. All 48 first builds passed. A grader bug that had failed 21 correct builds was fixed, and the saved replies were regraded. A second fix stops an answer from faking a pass.
 - **Follow-up tests of the idea:** "make it better" against a review, a second read against a second model, and the stakes rule (10 of 12 for each model).
 
 ## 2026-11-19
