@@ -147,7 +147,7 @@ For a real example, read the [camera-swap decision log](challenge/shot-tracker-n
 
 ## Reproduce
 
-46 offline tests cover both CLI adapters, the outcome grader, the missing-fact suite, the regrade sample and the intervals, with no model calls. Three of them check that every number on this page and in the tables in [docs/](docs/) still matches the saved runs. The dry run prints the benchmark plan without calling a reviewer. CI runs these on Linux, Windows and macOS with Python 3.9 and 3.13.
+49 offline tests cover both CLI adapters, the outcome grader, the missing-fact suite, the regrade sample and the intervals, with no model calls. Three of them check that every number on this page and in the tables in [docs/](docs/) still matches the saved runs. The dry run prints the benchmark plan without calling a reviewer. CI runs these on Linux, Windows and macOS with Python 3.9 and 3.13.
 
 ```sh
 python -B -m unittest discover -s tests -v
