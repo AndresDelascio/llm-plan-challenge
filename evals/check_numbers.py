@@ -207,9 +207,9 @@ def collect():
 
     size = {p: critique_size(p) for p in ("codex", "claude")}
     readme = [
+        f"raised {sum(raised.values())} issues, and I accepted all {acc['accepted_union']} before writing any code",
         "the median Codex critique has {} words and {} issues, the median Claude one {} words and {} issues"
         .format(*size["codex"], *size["claude"]),
-        f"raised {sum(raised.values())} issues, and I accepted all {acc['accepted_union']} before writing any code",
         f"the two reviewers raised {sum(raised.values())} distinct issues and I accepted all {acc['accepted_union']}. "
         f"Claude raised {acc['claude']} of them and Codex {acc['codex']}. Only {acc['shared']} were raised by both.",
         f"Both found all {same(blockers(cx), blockers(cl))[1]} planted blockers in every completed review",
