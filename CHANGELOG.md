@@ -18,6 +18,9 @@ Dates are when the work was committed. Each benchmark froze its rules in a commi
 - **Second grader:** Codex regraded 30 extra findings blind and agreed with the Claude grader on 16. Each favoured its own family's findings, so the claim that Claude writes more valid extra findings is now marked as grader-dependent. A blind sheet for a person is in [runs/regrade](runs/regrade/).
 - **Plugin:** the repository is now also a Claude Code plugin and marketplace (`.claude-plugin/`), checked with `claude plugin validate`.
 - **CI:** tests run on Linux, Windows and macOS with Python 3.9 and 3.13, plus both dry runs.
+- **CI:** also dry-runs the missing-fact suite.
+- **Follow-up report:** reads its files as UTF-8 and closes them, so the result no longer depends on the Windows default encoding. Its output is unchanged.
+- **README:** results first in three lines, the basis of each number in the results table, one real decision table, a folder map, and the five main limits ahead of the other ten. No number changed.
 
 ## 2026-11-20
 

@@ -17,7 +17,7 @@
   <!-- panel 1: planted blockers found (scale 0-18 = 100 px) -->
   <g transform="translate(24,0)">
     <text y="100" font-size="13" font-weight="600" fill="#0b0b0b">Planted blockers found</text>
-    <text y="117" font-size="11" fill="#52514e">higher is better</text>
+    <text y="117" font-size="11" fill="#52514e">AI grader vs answer key</text>
     <text y="151" font-size="12" fill="#52514e">Codex</text>
     <path d="M50,139 h96 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-96 z" fill="#2a78d6"/>
     <text x="156" y="151" font-size="12" font-weight="600" fill="#0b0b0b">18/18</text>
@@ -31,7 +31,7 @@
   <!-- panel 2: reviews that passed the format check (scale 0-24 = 100 px) -->
   <g transform="translate(236,0)">
     <text y="100" font-size="13" font-weight="600" fill="#0b0b0b">Usable reviews returned</text>
-    <text y="117" font-size="11" fill="#52514e">higher is better</text>
+    <text y="117" font-size="11" fill="#52514e">measured by the format check</text>
     <text y="151" font-size="12" fill="#52514e">Codex</text>
     <path d="M50,139 h96 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-96 z" fill="#2a78d6"/>
     <text x="156" y="151" font-size="12" font-weight="600" fill="#0b0b0b">24/24</text>
@@ -59,7 +59,7 @@
   <!-- panel 4: median wall time per review (scale 0-17.9 s = 100 px) -->
   <g transform="translate(660,0)">
     <text y="100" font-size="13" font-weight="600" fill="#0b0b0b">Median time per review</text>
-    <text y="117" font-size="11" fill="#52514e">lower is better</text>
+    <text y="117" font-size="11" fill="#52514e">measured wall clock, lower is better</text>
     <text y="151" font-size="12" fill="#52514e">Codex</text>
     <path d="M50,139 h35.700 a4,4 0 0 1 4,4 v8 a4,4 0 0 1 -4,4 h-35.700 z" fill="#2a78d6"/>
     <text x="95.700" y="151" font-size="12" font-weight="600" fill="#0b0b0b">7.1 s</text>
