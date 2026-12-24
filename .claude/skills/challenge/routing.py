@@ -1,6 +1,7 @@
 """Resolve the reviewer choice without making a model call."""
 
 import argparse
+import shutil
 
 
 def route(critic, stakes=None):
@@ -8,7 +9,15 @@ def route(critic, stakes=None):
         return critic
     if stakes is None:
         raise ValueError("classify the stakes before using automatic routing")
-    return "confirm" if stakes == "consequential" else "codex"
+    if stakes == "consequential":
+        return "confirm"
+    # Claude only when it is the only one installed. With neither, review.py reports the missing Codex.
+    return "claude" if installed() == ["claude"] else "codex"
+
+
+def installed():
+    """Reviewer CLIs on PATH, found the way review.py finds them. Installed does not mean signed in."""
+    return [name for name in ("codex", "claude") if shutil.which(name)]
 
 
 def main():
@@ -17,7 +26,10 @@ def main():
     cli.add_argument("--stakes", choices=("routine", "consequential"))
     args = cli.parse_args()
     try:
-        print(route(args.critic, args.stakes))
+        choice = route(args.critic, args.stakes)
+        print(choice)
+        if choice == "confirm":
+            print("installed: " + (", ".join(installed()) or "none"))
     except ValueError as error:
         cli.error(str(error))
 

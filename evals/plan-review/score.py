@@ -18,19 +18,20 @@ def rows(path):
 
 def blind(run_dirs, out):
     """Copy critiques under random names so the grader cannot see who wrote them."""
-    attempts = []
+    attempts, done = [], []
     for folder in run_dirs:
         for row in rows(folder / "runs.jsonl"):
             usage = json.loads((folder / row["critique"]).with_suffix(".usage.json").read_text(encoding="utf-8")) if row["ok"] else None
             attempts.append({**row, "run_dir": folder.name, "usage": usage})
+            if row["ok"]:
+                done.append((folder, attempts[-1]))  # the path, not run_dir: two folders can share a name
     (out / "blind").mkdir(parents=True)
-    done = [row for row in attempts if row["ok"]]
     random.shuffle(done)
-    for number, row in enumerate(done, 1):
+    for number, (folder, row) in enumerate(done, 1):
         row["blind_id"] = f"c{number:02d}"
-        text = (next(d for d in run_dirs if d.name == row["run_dir"]) / row["critique"]).read_text(encoding="utf-8")
+        text = (folder / row["critique"]).read_text(encoding="utf-8")
         (out / "blind" / f"{row['blind_id']}.md").write_text(text, encoding="utf-8")
-    index = sorted(({"blind_id": row["blind_id"], "case": row["case"]} for row in done), key=lambda r: r["blind_id"])
+    index = sorted(({"blind_id": row["blind_id"], "case": row["case"]} for _, row in done), key=lambda r: r["blind_id"])
     (out / "blind" / "index.jsonl").write_text("".join(json.dumps(r) + "\n" for r in index), encoding="utf-8")
     (out / "mapping.json").write_text(json.dumps(attempts, indent=2) + "\n", encoding="utf-8")
     print(f"{len(done)} critiques blinded, {len(attempts) - len(done)} failed attempts recorded")
