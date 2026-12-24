@@ -1,8 +1,10 @@
 import importlib.util
 import io
 import json
+import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -139,6 +141,51 @@ class ReviewTests(unittest.TestCase):
         with self.assertRaises(runner.ReviewError):
             runner.validate(BLOCKED + "\nA remark.\n### 2. [minor] Lost\n- Failure: x\n- Fix: y")
 
+    def test_an_issue_in_another_style_is_not_dropped_as_a_remark(self):
+        minor = BLOCKED.replace("BLOCKED", "PROCEED WITH CHANGES").replace("[blocker]", "[minor]")
+        hidden = (
+            "**1. [blocker] Data lost**", "## 1. [blocker] Data lost", "#### 2. [Blocker] Data lost",
+            "2. **[ MAJOR ]** Data lost", "- \\[minor\\] Data lost", "A remark.\n1) [blocker] Data lost",
+            "**2. Data lost**\n- **Failure:** Restart drops it.", "2. Data lost\n* __fix__ : Persist it.",
+        )
+        for start in (CLEAR, minor):
+            for text in hidden:
+                with self.subTest(start=start[:20], text=text), self.assertRaisesRegex(runner.ReviewError, "issue count"):
+                    runner.validate(start + "\n" + text)
+        remark = "\n\n**Note:** the fix in step 3 prevents a failure, so I found no blocker [see step 3]."
+        self.assertEqual(runner.validate(CLEAR + remark), CLEAR + "\n")
+
+    def test_cli_failure_shows_its_last_error_line(self):
+        cases = (
+            ("", "starting\nerror: unexpected argument '--safe-mode' found\n\n", "error: unexpected argument '--safe-mode' found"),
+            ("npm warning\nunknown option", "", "unknown option"),
+            ("", "e" * 300, "e" * 200 + "..."),
+        )
+        for stdout, stderr, detail in cases:
+            with self.subTest(detail=detail[:30]), self.assertRaises(runner.ReviewError) as caught:
+                self.run_review("claude", stdout, returncode=2, stderr=stderr)
+            self.assertEqual(str(caught.exception), f"claude exited with code 2; check CLI setup and connectivity: {detail}")
+
+    def test_cli_failure_does_not_repeat_json_or_the_plan(self):
+        cases = (
+            ('{"type": "error"}', ""), ('{\n  "type": "error"\n}', ""), ("", ""),
+            ("", "bad input: 'STORE entries in memory.'"), ("", "Save attendance."),
+        )
+        for stdout, stderr in cases:
+            with self.subTest(stdout=stdout, stderr=stderr), self.assertRaisesRegex(runner.ReviewError, "connectivity$"):
+                self.run_review("codex", stdout, returncode=1, stderr=stderr)
+
+    def test_a_path_the_console_cannot_encode_still_succeeds(self):
+        stdout = io.TextIOWrapper(io.BytesIO(), encoding="cp1252")
+        output = self.project / "критика.md"
+        with patch("sys.argv", ["review.py", "codex", str(self.plan), str(output)]), patch("sys.stdout", stdout), patch.object(
+            runner, "review", return_value=(CLEAR, {}, {})
+        ):
+            runner.main()
+        stdout.flush()
+        self.assertTrue(output.exists())
+        self.assertIn(b"Saved ", stdout.buffer.getvalue())
+
     def test_login_failure_preserves_plan_and_hides_raw_output(self):
         plan_before = self.plan.read_bytes()
         with self.assertRaisesRegex(runner.ReviewError, "^claude requires sign-in$"):
@@ -178,6 +225,21 @@ class ReviewTests(unittest.TestCase):
             runner.run_limited([sys.executable, "-c", grandchild], input="", cwd=None, env=None, timeout=2)
         self.assertLess(monotonic() - started, 15)
 
+    def test_ctrl_c_stops_the_child(self):
+        wait, started = subprocess.Popen.communicate, []
+
+        def interrupted(process, *args, **kwargs):
+            if started:
+                return wait(process, *args, **kwargs)
+            started.append(process)
+            self.addCleanup(wait, process)
+            self.addCleanup(process.kill)
+            raise KeyboardInterrupt
+
+        with patch.object(subprocess.Popen, "communicate", interrupted), self.assertRaises(KeyboardInterrupt):
+            runner.run_limited([sys.executable, "-c", "import time; time.sleep(30)"], input="", cwd=None, env=None, timeout=60)
+        self.assertIsNotNone(started[0].poll())
+
     def test_full_rubric_reaches_claude_through_a_shell_shim(self):
         # A fake `claude` behind a real shim (.cmd on Windows, sh elsewhere) records the system
         # prompt it ends up with. On Windows, cmd.exe cuts a multi-line argument at the first newline.
@@ -209,6 +271,25 @@ class ReviewTests(unittest.TestCase):
         got = json.loads(seen.read_text(encoding="utf-8"))
         self.assertEqual(got["prompt"], rubric)
         self.assertEqual(got["stdin"].replace("\r\n", "\n"), "=== PLAN ===\nGoal: x\n1. step")
+
+    @unittest.skipUnless(os.name == "nt", "cmd.exe shims exist only on Windows")
+    def test_codex_plan_and_quoted_settings_survive_a_cmd_shim(self):
+        fake = self.project / "fake_codex.py"
+        seen = self.project / "seen.json"
+        fake.write_text(
+            "import json, sys\n"
+            f"json.dump([sys.argv[1:], sys.stdin.buffer.read().decode('utf-8')], open({str(seen)!r}, 'w'))\n"
+            f"print({codex_result(CLEAR)!r})\n", encoding="utf-8")
+        shim = self.project / "codex.cmd"
+        shim.write_text(f'@echo off\n"{sys.executable}" "{fake}" %*\n', encoding="utf-8")
+        plan = "Goal: café 20 °C → 日本 🎯\n1. 100% & done"
+        with patch.object(runner.shutil, "which", return_value=str(shim)):
+            answer, _, _ = runner.review("codex", plan, "Rubric.")
+        self.assertEqual(answer, CLEAR)
+        args, stdin = json.loads(seen.read_text(encoding="utf-8"))
+        self.assertEqual([args[i + 1] for i, arg in enumerate(args) if arg == "-c"], [
+            'approval_policy="never"', 'model_reasoning_effort="low"', "features.shell_tool=false", 'web_search="disabled"'])
+        self.assertEqual(stdin.replace("\r\n", "\n"), "Rubric.\n\n=== PLAN ===\n" + plan)
 
     def test_input_limits_and_collision_stop_before_cli_call(self):
         for text in ("", "word " * 501, "é" * 2049):
