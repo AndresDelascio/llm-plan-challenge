@@ -2,8 +2,16 @@
 
 Dates are when the work was committed. Each benchmark froze its rules in a commit before the first model call.
 
-## Unreleased
+## 1.1.0 (2026-12-24)
 
+- **Fix, format check:** an issue written in another style after the verdict or after a complete issue (`**1. [blocker] ...**`, `#### 2. ...`, a bold `Failure:` line) was dropped as a closing remark, so a review with a blocker could be saved as clear. Such a reply is now rejected. A plain closing remark is still dropped. Every saved reply that passed before still passes with the same text.
+- **Reviewer choice:** a routine plan goes to Claude when only Claude is installed, instead of ending in `NOT CHALLENGED`. For a high-stakes plan the skill offers only installed reviewers. A failed sign-in is reported and never retried with the other provider. The final report names the reviewer.
+- **Plan size:** the 500-word and 4096-byte limit is now also stated for the revised plan, because the recheck sends it.
+- **Runner errors:** when a CLI fails, the message ends with the CLI's own last error line, left out when it repeats the plan. Ctrl-C now also stops the CLI's child processes. A file name the Windows console cannot print no longer turns a saved review into an error.
+- **Scoring:** `score.py blind` mixed up critiques when two run folders had the same name. None of the saved scores used such folders.
+- **Regrading saved builds:** the time limit is 60 s instead of 10 s, so a busy machine cannot turn a pass into a failure, and a new failure names its task and symptom. Live runs keep 10 s.
+- **README and results pages:** headline and missing-fact result now match the data and the frozen rule; shorter README.
+- **Removed** the unused `docs/findings.svg`.
 - **Fix, Claude reviewer on Windows:** the rubric was passed as a multi-line `--system-prompt` argument. When `claude` is a `.cmd` shim (an npm install), cmd.exe cut it at the first newline, so the reviewer got 241 of 604 characters and lost the format rules. The rubric now goes in a temporary file through `--system-prompt-file`. A test with a fake shim covers it. My benchmark machine resolves the native `claude.exe`, which is not a shim. Nothing in this repository documents either stdin or the file flag for the system prompt, and the new flag is not yet tested with a live call. I chose the flag because it fails loudly: a CLI that does not know it should exit with an error, and the runner then stops with `NOT CHALLENGED` instead of reviewing without the rubric. That exit behaviour is an assumption. **If you installed the skill or plugin before this change, install it again to get the fix.**
 
 - **Correction, outcome test:** the grader bug had failed 21 correct first builds, not 19. The run files show 12, 5, 5 and 5 first-build passes as first recorded, and 12 in every arm after the regrade. The pages now say 21.
