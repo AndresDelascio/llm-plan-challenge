@@ -147,6 +147,8 @@ class ReviewTests(unittest.TestCase):
             "**1. [blocker] Data lost**", "## 1. [blocker] Data lost", "#### 2. [Blocker] Data lost",
             "2. **[ MAJOR ]** Data lost", "- \\[minor\\] Data lost", "A remark.\n1) [blocker] Data lost",
             "**2. Data lost**\n- **Failure:** Restart drops it.", "2. Data lost\n* __fix__ : Persist it.",
+            "**1. Blocker: data lost**", "1. (blocker) Data lost", "**Major** - Data lost", "**Failure** \u2013 Data lost",
+            "**Severity: blocker** Data lost",
         )
         for start in (CLEAR, minor):
             for text in hidden:
@@ -154,6 +156,7 @@ class ReviewTests(unittest.TestCase):
                     runner.validate(start + "\n" + text)
         remark = "\n\n**Note:** the fix in step 3 prevents a failure, so I found no blocker [see step 3]."
         self.assertEqual(runner.validate(CLEAR + remark), CLEAR + "\n")
+        self.assertEqual(runner.validate(CLEAR + "\nMinor wording aside, the plan is ready."), CLEAR + "\n")
 
     def test_cli_failure_shows_its_last_error_line(self):
         cases = (

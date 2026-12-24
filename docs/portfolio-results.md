@@ -18,7 +18,7 @@ The 12 plans are six matched pairs. One plan in each pair has two planted flaws 
 
 - Codex CLI 0.170.0, low effort. The CLI did not report which model it used.
 - Claude CLI 2.1.319, medium effort, model `claude-fable-5-2` as reported by the CLI.
-- Each reviewer got the plan and the rubric only, in an empty temporary folder with tools off.
+- Each reviewer got the plan and the rubric only, in an empty temporary folder with shell and web off.
 - No failed call was rerun. One extra Claude call outside the 60 was made to diagnose the smoke failures. It is not scored.
 
 Only the two full runs are scored. The smoke runs were for finding integration problems, and found one (below).

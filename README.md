@@ -12,7 +12,7 @@ AI coding assistants write confident plans, and I suspected they go easy on thei
 
 **Short answer:** On my own plans it raised 20 issues I agreed with. In controlled tests it did no better than simpler prompts.
 
-- **My real plans.** Each of three project plans got four reviews, two from Codex and two from Claude. Together they raised 20 distinct issues and I accepted all 20 before writing any code. I was the only judge. On one plan I first accepted 2 of 7 because I read the question as "pick one", then corrected it to all 7 the same day, after the reviewer names had been shown ([pilot](docs/benchmarks.md)).
+- **My real plans.** Each of three project plans got four reviews, two from Codex and two from Claude. Together they raised 20 distinct issues and I accepted all 20 before writing any code. I was the only judge, and Claude wrote the plans and merged the duplicate issues. These runs used an earlier setup of the Claude reviewer. On one plan I first accepted 2 of 7 because I read the question as "pick one", then corrected it to all 7 the same day, after the reviewer names had been shown ([pilot](docs/benchmarks.md)).
 - **Plans with flaws planted on purpose.** A plain "make this plan better" fixed as many of them as the review did.
 - **Small coding tasks.** Skip the plan. When the prompt left out a fact, chat that was told it may ask did as well as planning, for fewer tokens.
 
@@ -91,11 +91,11 @@ This is the decision table from [decisions.md](challenge/shot-tracker-new-camera
 
 - **Which reviewer is better?** A tie on the main measure. Both found all 18 planted blockers in every completed review, so the test was too easy to separate them. Codex took 7.1 s per review and always returned a usable reply. Claude took 17.9 s and 3 of its 24 replies broke the required format (24 of 24 passed in a later rerun, after I loosened the format check). On my real plans Claude raised 18 of the 20 issues and Codex 6.
 - **Does the review beat a plain "make this plan better"?** No. That prompt fixed 24 of 24 planted flaws, the same as the review. It also made plans much longer (472 and 381 words against 183 and 212 median). The review keeps the plan short and leaves a decision log.
-- **A second model, or a second read?** A second read, by this grader's count. Adding a second Claude review to one Claude review added 3.0 valid issues; adding a Codex review added 1.0. A Codex grader agreed with the Claude grader on only 16 of 30 findings, so treat this as one grader's view.
+- **A second model, or a second read?** A second read, by this grader's count. Adding a second Claude review to one Claude review added 3.0 valid issues in total over 9 plans; adding a Codex review added 1.0. A Codex grader agreed with the Claude grader on only 16 of 30 findings, so treat this as one grader's view.
 - **Who uses fewer tokens?** Claude used about one sixth of Codex's tokens (2,417 against 14,184 median), but Codex's total is mostly cached input. Codex does not report cost, so I cannot compare dollars.
 - **Does it notice a high-stakes plan?** After one rewording, both models labelled 16 of 16 plans correctly. But I changed the wording after seeing how the first one did on 12 of those plans. Only 4 were new, and I wrote and labelled them.
 
-**Does planning give better code on small tasks?** No. Six small functions, 12 runs each, hidden tests as the judge. All 48 first builds passed. The extra steps cost 3 to 15 times the tokens.
+**Does planning give better code on small tasks?** No. Six small functions, each built twice in four ways (12 runs per way), hidden tests as the judge. All 48 first builds passed. The extra steps cost 3 to 15 times the tokens.
 
 ![Mean tokens per run up to the first build: plain chat 1,575, make this prompt better 5,398, plan without review 5,222, plan with a challenge review 23,533. All 48 first builds passed.](docs/outcome-tokens.svg)
 

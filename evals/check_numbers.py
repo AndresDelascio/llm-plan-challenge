@@ -219,10 +219,11 @@ def collect():
         f"fixed {arms['A-Claude'][1]} of {arms['A-Claude'][2]} planted flaws",
         f"({whole(float(arms['A-Claude'][7]))} and {whole(float(arms['A-Codex'][7]))} words against "
         f"{whole(float(arms['B'][7]))} and {whole(float(arms['C'][7]))} median)",
-        f"Adding a second Claude review to one Claude review added {second['kk'] - second['s1k']:.1f} valid issues; "
+        f"Adding a second Claude review to one Claude review added {second['kk'] - second['s1k']:.1f} valid issues in total "
+        f"over {plans_compared} plans; "
         f"adding a Codex review added {second['x'] - second['s1k']:.1f}.",
         f"A Codex grader agreed with the Claude grader on only {agree_all[0]} of {agree_all[1]} findings",
-        f"{same(*(s['runs'] for s in full.values()))} runs each, hidden tests as the judge. All "
+        f"{same(*(s['runs'] for s in full.values()))} runs per way), hidden tests as the judge. All "
         f"{sum(s['first_try_regraded'] for s in full.values())} first builds passed.",
         f"cost {whole(min(ratios))} to {whole(max(ratios))} times the tokens",
         f"Plain chat that could not ask passed {frac(first_pass(gone['plain']), ' of ')}. Told it may ask, it passed "

@@ -25,9 +25,9 @@ VERDICTS = {
     "PROCEED WITH CHANGES": "changes",
     "NO BLOCKING ISSUES": "clear",
 }
-# An issue in another style: "**2. [Blocker] Data lost**", "**Failure:** ..." or "- Fix: ...".
+# An issue in another style: "**2. [Blocker] Data lost**", "1. Blocker: ...", "**Failure** - ..." or "- Fix: ...".
 ISSUE_TAG = re.compile(r"\[[\W_]*(blocker|major|minor)[\W_]*\]", re.I)
-ISSUE_LINE = re.compile(r"[\W\d_]*(failure|fix)[\W_]*:", re.I)
+ISSUE_LINE = re.compile(r"[\W\d_]*(failure|fix|blocker|major|minor|severity)[\W_]*[:)\u2013\u2014-]", re.I)
 
 
 class ReviewError(Exception):
@@ -58,7 +58,8 @@ def run_limited(command, *, input, cwd, env, timeout):
 
 def validate(text):
     # Claude sometimes adds a closing remark after the required format (3 of 24 benchmark runs).
-    # Drop it and keep the review. Text that holds another issue, in any style, is still rejected.
+    # Drop it and keep the review. Text that looks like another issue is still rejected; save_review
+    # prints whatever is dropped, because a style not listed above can still get here.
     kept, count = [], 0
     rest = iter(text.splitlines())
     for line in rest:
@@ -135,7 +136,8 @@ def failure_detail(stdout, stderr, plan):
         lines = [line.strip() for line in stdout.splitlines() if line.strip()]
     if not lines:
         return ""
-    detail, source = (f" {' '.join(re.findall(r'[^\W_]+', text.lower()))} " for text in (lines[-1], plan))
+    word = re.compile(r"[^\W_]+")  # outside the f-string: a backslash inside one needs Python 3.12
+    detail, source = (f" {' '.join(word.findall(text.lower()))} " for text in (lines[-1], plan))
     for text, other in ((detail, source), (source, detail)):
         words = text.split()  # a run of four shared words, or all of a shorter text, counts as a repeat
         if any(f" {' '.join(words[i:i + 4])} " in other for i in range(max(1, len(words) - 3))):
