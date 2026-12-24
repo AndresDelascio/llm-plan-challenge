@@ -84,6 +84,26 @@ class BenchmarkTests(unittest.TestCase):
             self.assertEqual(len(attempts), 1)
             self.assertFalse(json.loads(attempts[0])["ok"])
 
+    def test_blind_keeps_critiques_apart_when_run_folders_share_a_name(self):
+        score = load_script("score")
+        with tempfile.TemporaryDirectory() as directory:
+            folders = [Path(directory, name, "run") for name in ("first", "second")]
+            for folder in folders:
+                folder.mkdir(parents=True)
+                provider = folder.parent.name
+                (folder / "p01.md").write_text(f"critique by {provider}\n", encoding="utf-8")
+                (folder / "p01.usage.json").write_text("{}", encoding="utf-8")
+                row = {"case": "p01", "provider": provider, "repeat": 1, "ok": True, "critique": "p01.md"}
+                (folder / "runs.jsonl").write_text(json.dumps(row) + "\n", encoding="utf-8")
+            out = Path(directory, "score")
+            with patch("sys.stdout"):
+                score.blind(folders, out)
+            mapping = json.loads((out / "mapping.json").read_text(encoding="utf-8"))
+            self.assertEqual([row["provider"] for row in mapping], ["first", "second"])
+            for row in mapping:
+                text = (out / "blind" / f"{row['blind_id']}.md").read_text(encoding="utf-8")
+                self.assertEqual(text, f"critique by {row['provider']}\n")
+
     def test_scoring_counts_misses_failed_runs_and_routing(self):
         score = load_script("score")
         key = [

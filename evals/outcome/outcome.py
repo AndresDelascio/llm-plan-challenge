@@ -39,6 +39,7 @@ RETRY = (
 )
 MAX_REPROMPTS = 10
 TEST_TIMEOUT_S = 10
+REGRADE_TIMEOUT_S = 60  # saved replies only: a busy machine must not turn a saved pass into a failure
 ARMS = ("plain", "better", "plan", "challenge")
 TASKS = sorted(path.stem for path in (HERE / "tasks").glob("*.txt"))
 
@@ -101,7 +102,7 @@ def extract_code(reply):
     return blocks[-1] if blocks else None
 
 
-def grade(task, code):
+def grade(task, code, timeout=TEST_TIMEOUT_S):
     """Return None when every hidden test passes, else a one-line symptom."""
     if code is None:
         return "there was no python code block in the reply"
@@ -115,9 +116,9 @@ def grade(task, code):
         env = {k: os.environ[k] for k in ("SYSTEMROOT",) if k in os.environ}
         try:  # -I: isolated mode, the model's code cannot pick up modules from the user's folders
             done = review.run_limited([sys.executable, "-I", "-B", "-"], input=script, cwd=cwd, env=env,
-                                      timeout=TEST_TIMEOUT_S)
+                                      timeout=timeout)
         except subprocess.TimeoutExpired:
-            return f"the code did not finish in {TEST_TIMEOUT_S} seconds"
+            return f"the code did not finish in {timeout} seconds"
     last = (done.stdout.strip().splitlines() or [""])[-1]
     if last == "PASS " + token:
         return None
@@ -207,6 +208,18 @@ def tokens(step):
             + used.get("cache_creation_input_tokens", 0) + used["output_tokens"])
 
 
+def regrade(run):
+    """Grade the saved first build again, offline. A failure the live run did not record is printed."""
+    passed = 0
+    for step in run["steps"]:
+        if step["phase"] == "build" and step["reply"]:
+            symptom = grade(run["task"], extract_code(step["reply"]), REGRADE_TIMEOUT_S)
+            passed += symptom is None
+            if symptom not in (None, step.get("symptom")):
+                print(f"regrade: {run['arm']} {run['task']} failed: {symptom}", file=sys.stderr)
+    return passed
+
+
 def summary(folder):
     runs = [json.loads(path.read_text(encoding="utf-8")) for path in sorted(folder.glob("t*.json"))]
     solved = [r["solved_at"] for r in runs if r["solved_at"] is not None]
@@ -218,9 +231,7 @@ def summary(folder):
     return {
         "runs": len(runs), "first_try_as_run": solved.count(0),
         # Regraded offline with the fixed grader from the saved first reply. No model call.
-        "first_try_regraded": sum(
-            grade(r["task"], extract_code(s["reply"])) is None
-            for r in runs for s in r["steps"] if s["phase"] == "build" and s["reply"]), "solved": len(solved), "reprompts": sum(solved),
+        "first_try_regraded": sum(map(regrade, runs)), "solved": len(solved), "reprompts": sum(solved),
         "unsolved_reprompts": sum(sum(s["phase"] == "reprompt" for s in r["steps"]) for r in runs if r["solved_at"] is None),
         "failed_calls": sum(bool(s["error"]) for r in runs for s in r["steps"]),
         "not_challenged": sum(bool(r["note"]) for r in runs),
