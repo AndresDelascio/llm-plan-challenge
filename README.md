@@ -225,6 +225,6 @@ The live commands and the scoring steps are in the [benchmark folder](evals/plan
 
 I set the question, the constraints and the stop rules, and I judged the issues on my own plans. Claude Code and ChatGPT (through Codex CLI) did most of the implementation and wrote the synthetic plans. Every number on this page and in its figures comes from a saved run in this repo. The figures are hand-written SVG in [docs/](docs/).
 
-## License
+## Licence
 
 [MIT](LICENSE)
