@@ -71,8 +71,8 @@
     <div class="arrow">→</div>
     <div class="card"><b class="t"><span class="n">3</span>Pick the reviewer</b>
       <span class="file">routing.py (no model call)</span>
-      <ul><li>Routine plan: <span class="codex">Codex</span></li>
-      <li>Money, safety, public or hard to undo: it asks you. <span class="claude">Claude</span>, both, or stay with Codex</li>
+      <ul><li>Routine plan: <span class="codex">Codex</span> if installed, otherwise <span class="claude">Claude</span></li>
+      <li>Money, safety, public or hard to undo: it asks first, offering only installed reviewers</li>
       <li>A reviewer you name is always used</li></ul></div>
     <div class="arrow">→</div>
     <div class="card"><b class="t"><span class="n">4</span>Fresh review</b>
@@ -102,7 +102,7 @@
     <div class="arrow">←</div>
     <div class="card"><b class="t"><span class="n">9</span>Stop and report</b>
       <span class="file">three short lines</span>
-      The run folder, the verdict and the main changes. The skill stops here and waits for you before any code is written.</div>
+      The run folder, the reviewer that ran, the verdict and the main changes. The skill stops here and waits for you before any code is written.</div>
     <div class="arrow"></div>
     <div class="card soft"><b class="t">What is left on disk</b>
       <span class="file">challenge/&lt;name&gt;/</span>
@@ -112,7 +112,7 @@
   <h2>Three ways to run it</h2>
   <div class="three">
     <div class="card"><b class="t">Default: one reviewer</b>
-      One call, plus one recheck if there was a blocker. <span class="codex">Codex</span> at low effort unless you choose <span class="claude">Claude</span> (medium effort).</div>
+      One call, plus one recheck if there was a blocker. <span class="codex">Codex</span> (low effort), or <span class="claude">Claude</span> (medium effort) when only Claude is installed. A failed sign-in never switches provider.</div>
     <div class="card"><b class="t"><code>both</code>: two opinions</b>
       Codex then Claude, once each, on the same untouched draft. Neither sees the other's review. If one fails the result is marked PARTIALLY CHALLENGED.</div>
     <div class="card"><b class="t"><code>measure</code>: compare them</b>
@@ -142,7 +142,7 @@
     <div class="arrow">→</div>
     <div class="card"><b class="t"><span class="n">C</span>Hide the names</b>
       <span class="file">score.py blind</span>
-      Reviews are copied under random names and shuffled. The key that maps them back stays out of the grader's view.</div>
+      Reviews are copied under random names and shuffled. This hides the names only: the key that maps them back sits in the same folder.</div>
     <div class="arrow">→</div>
     <div class="card"><b class="t"><span class="n">D</span>Grade each finding</b>
       <span class="file">judgments.jsonl</span>
@@ -165,12 +165,12 @@
       <div class="note">3 Claude replies broke the format.</div></div>
     <div class="tile"><div class="k">Extra valid findings per review</div>
       <div class="v"><div><span class="bar" style="background:var(--codex)"></span><span>0.7<small>Codex</small></span></div><div><span class="bar" style="background:var(--claude)"></span><span>1.8<small>Claude</small></span></div></div>
-      <div class="note">17 in 24 reviews, 37 in 21 reviews.</div></div>
+      <div class="note">By a Claude grader; see limits.</div></div>
     <div class="tile"><div class="k">Median time per review</div>
       <div class="v"><div><span class="bar" style="background:var(--codex)"></span><span>7.1 s<small>Codex</small></span></div><div><span class="bar" style="background:var(--claude)"></span><span>17.9 s<small>Claude</small></span></div></div>
       <div class="note">Codex low effort, Claude medium.</div></div>
     <div class="tile" style="background:var(--soft)"><div class="k">The decision this led to</div>
-      <div style="font-size:10pt; font-weight:600; margin-top:1mm; line-height:1.3">Codex reviews every plan: fast and reliable. Claude is offered when a mistake would be expensive: about twice the extra findings that held up.</div></div>
+      <div style="font-size:9pt; font-weight:600; margin-top:1mm; line-height:1.3">Routine plans go to Codex: fast and reliable. Claude is offered when a mistake would be expensive: about twice the extra findings that held up by a Claude grader; a Codex grader disagreed.</div></div>
   </div>
 
   <div class="cols">
@@ -183,7 +183,7 @@
         <tr><td>runs/</td><td>Raw benchmark replies, usage files, rejected replies and every grading row</td></tr>
         <tr><td>challenge/</td><td>Real runs on my own project plans, and the earlier pilot</td></tr>
         <tr><td>docs/</td><td>Full results with failures and limits, the pilot write-up, a verification guide</td></tr>
-        <tr><td>tests/</td><td>23 offline tests of the runner, routing and benchmark code. No model calls</td></tr>
+        <tr><td>tests/</td><td>Offline tests of the runner, routing and benchmark code. No model calls</td></tr>
       </table>
     </div>
     <div>
@@ -191,8 +191,8 @@
       <div class="card" style="font-size:8.8pt">
         <ul>
           <li>The plans are synthetic and were written with AI help. Twelve is a small set.</li>
-          <li>The grader is an AI and no person checked its rows. Two blind passes agreed on 47 of 55 findings.</li>
-          <li>Both reviewers hit the ceiling on planted flaws, so the test does not say which one catches more blockers.</li>
+          <li>The grader is an AI and no person checked its rows. Two blind passes agreed on 47 of 55 findings. A Codex grader agreed on 16 of 30.</li>
+          <li>Both reviewers found every planted flaw, so the test does not say which one catches more blockers.</li>
           <li>Dollar cost is unknown for Codex. Its CLI does not report it.</li>
           <li>The format check was loosened after the benchmark. The numbers were not recomputed.</li>
         </ul>
