@@ -50,7 +50,7 @@ claude plugin install challenge --marketplace AndresDelascio/llm-plan-challenge
 
 The `SKILL.md` already in this repo's `.agents/skills/challenge/` is only a pointer and works only inside a clone, so do not copy that one.
 
-**Not yet verified:** the Claude reviewer on Windows when `claude` is installed through npm. A fix for that case is in the [changelog](CHANGELOG.md) but has not been run against a live CLI.
+**Not yet verified:** the Claude reviewer on Windows when `claude` is installed through npm. The fix for that case ([changelog](CHANGELOG.md)) passes a test with a fake CLI and one live review through the native `claude.exe`, but not yet a live review through npm.
 
 ## Use it
 
