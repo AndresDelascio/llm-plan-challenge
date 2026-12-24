@@ -74,7 +74,7 @@ The two missing token counts are my logging mistake: the command kept only the l
 - **Claude disagreed with itself more than Codex did.** Of the 20 accepted issues, 4 were found by only one of the two Claude runs. Codex raised the same issues in both runs every time, but once gave two different verdicts for them (proceed with changes, then blocked).
 - **Limits of this result:** three plans and one judge. Claude wrote all three plans, merged the duplicate issues and wrote the one-line summaries I judged from, so the judging was blind to the critic but not to Claude's wording, and on the trading log it was corrected after the names were shown. I accepted every issue on all three plans, so the result says which critic raised more, not which critic was more often right.
 
-See each folder's **decisions.md** for every issue and who raised it.
+See `decisions.md` in each folder ([trading log](../challenge/orb-forward-log/decisions.md), [shot analyzer](../challenge/shot-tracker-new-camera/decisions.md), [clip editor](../challenge/content-studio-real-batch/decisions.md)) for every issue and who raised it.
 
 ### Fifth run: plans with flaws planted on purpose (2026-11-19)
 
@@ -87,15 +87,15 @@ The runs above could not say which critic misses obvious problems, because nobod
 | Tokens per planted flaw found (computed) | 2,062 | 15,660 |
 | Issues raised that were not planted | 1 | 6 |
 
-- **Both critics found every planted flaw in every run.** For flaws that can be found by reading the plan carefully, the cheaper critic is enough.
+- **Both critics found every planted flaw in every run.** For flaws that can be found by reading the plan carefully, the cheaper critic was enough on this test.
 - **Claude used 7.6 times the tokens** for the same planted flaws (computed, 375,846 against 49,494 over six runs each).
-- **The test hit its ceiling**, so it does not show the two are equal. The only difference is in the extra issues nobody planted: Claude raised 6, Codex 1. Those were not judged.
+- **Both scored full marks**, so it does not show the two are equal. The only difference is in the extra issues nobody planted: Claude raised 6, Codex 1. Those were not judged.
 - **Limits:** Claude wrote the plans, planted the flaws and did the scoring, so the flaws may be the kind Claude finds easy to see.
 
-See **challenge/seeded-test/results.md** for the per-flaw table and every token count.
+See [challenge/seeded-test/results.md](../challenge/seeded-test/results.md) for the per-flaw table and every token count.
 
-**What I decided from it:** the default critic is Codex. It costs about a tenth to a quarter of the tokens, and that matters for a check I run on every plan. On planted flaws it caught everything Claude caught. The price is coverage of the less obvious problems: on the three real plans it raised 6 of the 20 accepted issues against Claude's 18. When a plan is very important (real money or safety, public under my name, or hard to undo), the command asks me whether to switch to the Claude critic before it runs. I can also force it with `/challenge claude`, and `/challenge measure` repeats the comparison on any new plan.
+**What I decided from it at the time:** the default critic is Codex. It costs about a tenth to a quarter of the tokens, and that matters for a check I run on every plan. On planted flaws it caught everything Claude caught. The price is coverage of the less obvious problems: on the three real plans it raised 6 of the 20 accepted issues against Claude's 18. When a plan is very important (real money or safety, public under my name, or hard to undo), the command asks me whether to switch to the Claude critic before it runs. I can also force it with `/challenge claude`, and `/challenge measure` repeats the comparison on any new plan.
 
 ## How this was built
 
-Human-led design with AI-assisted implementation. I set the goal, the constraints and the stop rules; Claude Code wrote the skill and prompt files; ChatGPT (through Codex CLI) wrote every `critique-codex-*.md` file, and its criticisms changed the plans and the tool's own design; every result in this README comes from a run whose raw files are in the `challenge/` folder.
+Human-led design with AI-assisted implementation. I set the goal, the constraints and the stop rules; Claude Code wrote the skill and prompt files; ChatGPT (through Codex CLI) wrote every `critique-codex-*.md` file, and its criticisms changed the plans and the tool's own design; every result on this page comes from a run whose raw files are in the `challenge/` folder.

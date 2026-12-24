@@ -1,11 +1,13 @@
-"""Recompute the numbers quoted in README.md and in the tables of docs/ from the saved runs, and
-check that each quoted line is still on its page. Standard library only, no model calls.
+"""Recompute a list of quoted lines in README.md, docs/portfolio-results.md and docs/benchmarks.md
+from the saved runs, and check that each one is still on its page. Sentences not on the list are not
+checked. Standard library only, no model calls.
 Run: python evals/check_numbers.py   (exit code 1 when a quoted number no longer matches the data)
 
 It reuses the existing reporters (score.py, followup_report.py, regrade.py, historical_summary.py,
 outcome.py, intervals.py). The stakes and run-count tables have no reporter, so they are counted
 here from the same files. Not covered: the per-run pilot tokens in docs/benchmarks.md (copied from
-challenge/ by hand, nothing in runs/) and the SVG figures, whose numbers README repeats in alt text.
+challenge/ by hand, nothing in runs/) and the SVG figures (some alt texts that repeat
+their numbers are checked).
 Halves round up (182.5 words prints as 183), as on the pages."""
 
 from contextlib import redirect_stdout
@@ -207,24 +209,19 @@ def collect():
 
     size = {p: critique_size(p) for p in ("codex", "claude")}
     readme = [
-        f"raised {sum(raised.values())} issues, and I accepted all {acc['accepted_union']} before writing any code",
-        "the median Codex critique has {} words and {} issues, the median Claude one {} words and {} issues"
-        .format(*size["codex"], *size["claude"]),
-        f"the two reviewers raised {sum(raised.values())} distinct issues and I accepted all {acc['accepted_union']}. "
-        f"Claude raised {acc['claude']} of them and Codex {acc['codex']}. Only {acc['shared']} were raised by both.",
+        f"raised {sum(raised.values())} distinct issues and I accepted all {acc['accepted_union']} before writing any code",
+        f"Claude raised {acc['claude']} of the {acc['accepted_union']} issues and Codex {acc['codex']}.",
         f"Both found all {same(blockers(cx), blockers(cl))[1]} planted blockers in every completed review",
         f"Codex took {wall(cx)} per review and always returned a usable reply. Claude took {wall(cl)} and "
         f"{cl['attempted'] - cl['completed']} of its {cl['attempted']} replies broke the required format "
         f"({frac(validator, ' of ')} passed in a later rerun",
-        f"({half_up(cl['novel']['valid'] / cl['completed'], 1)} per review against {half_up(cx['novel']['valid'] / cx['completed'], 1)})",
-        f"Claude used {half_up(real['historical_seeded_token_ratio_claude_to_codex'], 1)} times the tokens of Codex",
         f"({tot(cl):,.0f} against {tot(cx):,.0f} median)",
         f"fixed {arms['A-Claude'][1]} of {arms['A-Claude'][2]} planted flaws",
         f"({whole(float(arms['A-Claude'][7]))} and {whole(float(arms['A-Codex'][7]))} words against "
         f"{whole(float(arms['B'][7]))} and {whole(float(arms['C'][7]))} median)",
-        f"On {plans_compared} plans, two Claude reviews found {second['kk']} distinct valid issues, one Codex plus one Claude "
-        f"found {whole(second['x'])}, and two Codex reviews found {second['cc']}.",
-        f"agreed with on only {agree_all[0]} of {agree_all[1]} findings",
+        f"Adding a second Claude review to one Claude review added {second['kk'] - second['s1k']:.1f} valid issues; "
+        f"adding a Codex review added {second['x'] - second['s1k']:.1f}.",
+        f"A Codex grader agreed with the Claude grader on only {agree_all[0]} of {agree_all[1]} findings",
         f"{same(*(s['runs'] for s in full.values()))} runs each, hidden tests as the judge. All "
         f"{sum(s['first_try_regraded'] for s in full.values())} first builds passed.",
         f"cost {whole(min(ratios))} to {whole(max(ratios))} times the tokens",
@@ -233,36 +230,33 @@ def collect():
         f"{gone['challenge']['first_try_regraded']} for a reviewed plan, using "
         f"{half_up(gone['ask']['tokens_total'] / gone['plan']['tokens_total'], 2)} and "
         f"{half_up(gone['ask']['tokens_total'] / gone['challenge']['tokens_total'], 2)} times their tokens.",
-        f"({frac(sc('v1_correct'), ' of ')}). A reworded rule scored {frac(sc('v2_correct'), ' of ')} with both.",
-        f"The two AI graders split on {agree_all[1] - agree_all[0]} of {agree_all[1]} findings.",
+        f"both models labelled {frac(sc('v2_correct'), ' of ')} plans correctly. But I changed the wording after seeing how the "
+        f"first one did on {sc('v2_main')[1]} of those plans. Only {sc('v2_held_out')[1]} were new",
         f"Plain chat got it right in about {whole(mean(r['wall_s'] for r in gate))} seconds and "
         f"{'under' if max(r['tokens'] for r in gate) < 1500 else 'NOT under'} 1,500 tokens.",
-        f"That stakes rule was tested on {sc('v2_correct')[1]} plans",
         f"plain chat {mean_tok['plain']:,.0f}, make this prompt better {mean_tok['better']:,.0f}, plan without review "
         f"{mean_tok['plan']:,.0f}, plan with a challenge review {mean_tok['challenge']:,.0f}.",
         f"plain chat that can't ask {gone['plain']['first_try_regraded']}, plain chat that may ask {gone['ask']['first_try_regraded']}, "
         f"plan with a questions step {gone['plan']['first_try_regraded']}, plan plus challenge review "
         f"{gone['challenge']['first_try_regraded']}. Total tokens: "
         + "; ".join(f"{gone[a]['tokens_total']:,}" for a in ("plain", "ask", "plan", "challenge")) + ".",
-        f"on the {agree['codex'][1]} Codex wrote, the two graders agreed on {agree['codex'][0]}; on the "
-        f"{agree['claude'][1]} Claude wrote, they agreed on {agree['claude'][0]}",
-        f"| Reviews that passed the format check | {frac(fmt_ok(cx))} | {frac(fmt_ok(cl))} |",
-        f"| Planted blockers found | {frac(blockers(cx))} | {frac(blockers(cl))} |",
-        f"| Repaired plans where the old flaw was still claimed | {frac(controls(cx))} | {frac(controls(cl))} |",
-        f"| Extra findings judged valid | {cx['novel']['valid']} | {cl['novel']['valid']} |",
-        f"| Extra findings judged unsupported | {cx['novel']['unsupported']} | {cl['novel']['unsupported']} |",
-        f"| Median wall time per review | {wall(cx)} | {wall(cl)} |",
-        f"| Median reported tokens per review | {tot(cx):,.0f} | {tot(cl):,.0f} |",
-        f"| Cost reported by the CLI | not reported | ${median(cl['cost_usd']):.3f} median |",
         f"{frac(counts[0], ' of ')} is consistent with a true pass rate as low as {100 * intervals.exact_interval(*counts[0])[0]:.1f}%",
-        f"On {agree_all[1]} extra findings, a Codex grader agreed with it only {agree_all[0]} times. Codex rejected "
-        f"{rejected['claude']} of {claude_valid['claude'][0]} Claude-written findings that Claude had accepted, and "
+        f"Codex rejected {rejected['claude']} of {claude_valid['claude'][0]} Claude-written findings that Claude had accepted, and "
         f"{'none' if rejected['codex'] == 0 else rejected['codex']} of Codex's.",
-        f"it took twice as long ({wall(medium)}), found the same {frac(blockers(medium), ' of ')} blockers, and did not add "
-        f"valid findings ({medium['novel']['valid']} against {cx['novel']['valid']} at low",
         f"My first outcome grader miscounted {misgraded} correct builds as failures",
     ]
     results = [
+        "the median Codex critique has {} words and {} issues, the median Claude one {} words and {} issues"
+        .format(*size["codex"], *size["claude"]),
+        f"({half_up(cl['novel']['valid'] / cl['completed'], 1)} per run) against {cx['novel']['valid']} in {cx['completed']} runs "
+        f"({half_up(cx['novel']['valid'] / cx['completed'], 1)} per run)",
+        f"Claude costs about {half_up(real['historical_seeded_token_ratio_claude_to_codex'], 1)} times the tokens",
+        f"({tot(cl):,.0f} against {tot(cx):,.0f} median)",
+        f"Adding Codex to one Claude review added {second['x'] - second['s1k']:.1f} issue. Adding a second Claude review "
+        f"added {second['kk'] - second['s1k']:.1f}.",
+        f"on the {agree['codex'][1]} Codex wrote, the two graders agreed on {agree['codex'][0]}; on the "
+        f"{agree['claude'][1]} Claude wrote, they agreed on {agree['claude'][0]}",
+        f"**It cost about twice the time** ({wall(medium)} against {wall(cx)})",
         f"| Codex smoke (6 plans, once) | {calls['portfolio-smoke-codex'][0]} | {calls['portfolio-smoke-codex'][1]} |",
         f"| Codex full (12 plans, twice) | {calls['portfolio-full-codex'][0]} | {calls['portfolio-full-codex'][1]} |",
         f"| Claude smoke (6 plans, once) | {calls['portfolio-smoke-claude'][0]} | {calls['portfolio-smoke-claude'][1]} |",

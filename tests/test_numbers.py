@@ -1,4 +1,4 @@
-"""The numbers on the README and docs pages, and the counts in intervals.py, must match the saved runs."""
+"""The quoted lines listed in check_numbers.py, and the counts in intervals.py, must match the saved runs."""
 
 from pathlib import Path
 import sys
