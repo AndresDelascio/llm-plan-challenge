@@ -186,6 +186,16 @@ class ReviewTests(unittest.TestCase):
         self.assertTrue(output.exists())
         self.assertIn(b"Saved ", stdout.buffer.getvalue())
 
+    def test_a_dropped_remark_is_printed(self):
+        remark = "However, step 3 deletes the only backup."
+        for answer, shown in ((CLEAR + "\r\n\r\n" + remark, True), (CLEAR + "\n", False), (BLOCKED, False)):
+            with self.subTest(answer=answer), patch("sys.stderr", io.StringIO()) as stderr, patch.object(
+                runner, "review", return_value=(answer, {}, {})
+            ):
+                runner.save_review("codex", self.plan, self.project / f"r{len(answer)}.md")
+                self.assertEqual(remark in stderr.getvalue(), shown)
+                self.assertEqual(bool(stderr.getvalue()), shown)
+
     def test_login_failure_preserves_plan_and_hides_raw_output(self):
         plan_before = self.plan.read_bytes()
         with self.assertRaisesRegex(runner.ReviewError, "^claude requires sign-in$"):

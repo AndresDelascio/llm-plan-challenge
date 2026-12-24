@@ -232,6 +232,10 @@ def save_review(provider, plan_path, output, *, model=None, effort=None):
     except OSError:
         usage_path.unlink()
         raise
+    # A remark can still hold a concern in plain prose, so show what validate() dropped.
+    dropped = "\n".join(answer.splitlines()).strip()[len(critique.strip()):].strip()
+    if dropped:
+        print(f"Not saved, text after the review: {dropped}", file=sys.stderr)
 
 
 def main():

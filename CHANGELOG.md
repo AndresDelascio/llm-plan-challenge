@@ -4,7 +4,7 @@ Dates are when the work was committed. Each benchmark froze its rules in a commi
 
 ## 1.1.0 (2026-12-24)
 
-- **Fix, format check:** an issue written in another style after the verdict or after a complete issue (`**1. [blocker] ...**`, `#### 2. ...`, a bold `Failure:` line) was dropped as a closing remark, so a review with a blocker could be saved as clear. Such a reply is now rejected. A plain closing remark is still dropped. Every saved reply that passed before still passes with the same text.
+- **Fix, format check:** an issue written in another style after the verdict or after a complete issue (`**1. [blocker] ...**`, `#### 2. ...`, a bold `Failure:` line) was dropped as a closing remark, so a review with a blocker could be saved as clear. Such a reply is now rejected. A plain closing remark is still left out of the saved review, but the runner now prints it, because it can hold a concern. Every saved reply that passed before still passes with the same text.
 - **Reviewer choice:** a routine plan goes to Claude when only Claude is installed, instead of ending in `NOT CHALLENGED`. For a high-stakes plan the skill offers only installed reviewers. A failed sign-in is reported and never retried with the other provider. The final report names the reviewer.
 - **Plan size:** the 500-word and 4096-byte limit is now also stated for the revised plan, because the recheck sends it.
 - **Runner errors:** when a CLI fails, the message ends with the CLI's own last error line, left out when it repeats the plan. Ctrl-C now also stops the CLI's child processes. A file name the Windows console cannot print no longer turns a saved review into an error.
