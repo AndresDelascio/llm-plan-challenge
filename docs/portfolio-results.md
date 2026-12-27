@@ -1,8 +1,12 @@
 # Paired benchmark results (2026-11-19)
 
-Live runs of both reviewers on the [12-plan paired benchmark](../evals/plan-review/). The plans, answer key, [scoring rules](../evals/plan-review/scoring.md) and [stakes labels](../evals/plan-review/stakes.jsonl) were frozen in commit `5aaacac` before the first call. All numbers below are measured from the saved usage files or counted from the grader's rows, unless marked otherwise.
+Live runs of both reviewers on the [12-plan paired benchmark](../evals/plan-review/). The plans, answer key, [scoring rules](../evals/plan-review/scoring.md) and [stakes labels](../evals/plan-review/stakes.jsonl) were frozen in commit `5aaacac` before the first call. All numbers below are measured from the saved usage files or counted from the grader's rows, unless marked otherwise. Sentences that start with "My confidence" are my own estimates, not computed from the data.
 
 ## What was run
+
+![The benchmark in five steps: freeze 12 plans, run both reviewers, hide the reviewer names, grade each finding, count](how-it-works-benchmark.png)
+
+The 12 plans are six matched pairs. One plan in each pair has two planted flaws (9 blockers and 3 major issues in total), and the other is the same plan with the flaws repaired. Each reviewer read each plan twice, so it had 18 chances to find a blocker. The repaired plan checks whether a reviewer drops a claim once the problem is fixed.
 
 | Run | Calls | Completed | Evidence |
 | --- | ---: | ---: | --- |
@@ -14,12 +18,14 @@ Live runs of both reviewers on the [12-plan paired benchmark](../evals/plan-revi
 
 - Codex CLI 0.170.0, low effort. The CLI did not report which model it used.
 - Claude CLI 2.1.319, medium effort, model `claude-fable-5-2` as reported by the CLI.
-- Each reviewer got the plan and the rubric only, in an empty temporary folder with tools off.
+- Each reviewer got the plan and the rubric only, in an empty temporary folder with shell and web off.
 - No failed call was rerun. One extra Claude call outside the 60 was made to diagnose the smoke failures. It is not scored.
 
 Only the two full runs are scored. The smoke runs were for finding integration problems, and found one (below).
 
 ## Reviewer comparison (full runs)
+
+![Codex and Claude compared on four measures: planted blockers found, usable reviews returned, extra valid findings per review, and median time per review](results.svg)
 
 | Measure | Codex | Claude |
 | --- | ---: | ---: |
@@ -77,7 +83,7 @@ The main comparison has Codex at low effort and Claude at medium. To check wheth
 | Median wall time per run | 7.1 s | 13.9 s | 17.9 s |
 
 - **Medium effort did not close the gap.** Codex wrote more findings at medium (61 against 55), but the extra ones were mostly judged unsupported. Valid extras per run were 0.5 at medium, 0.7 at low and 1.8 for Claude.
-- **It cost about twice the time** (13.9 s against 7.1 s) for no gain in blockers found, which were already at the ceiling.
+- **It cost about twice the time** (13.9 s against 7.1 s) for no gain in blockers found, which were already all found at low effort.
 - **Both false alarms were again on the inventory control (p05)**, and the grader again marked them borderline.
 - **Limits.** Each column was graded in a separate blind pass, and two passes over the same findings agreed on 85%, so the drop from 17 to 12 valid is within grading noise. The gap to Claude's 37 is not. The same effort label does not mean the same compute at two providers. The grader saw one reviewer's findings only, with no names.
 
@@ -102,7 +108,7 @@ The benchmark above compares two reviewers with each other. These four tests ask
 - **A one-line "make this plan better" in a fresh chat fixed every planted flaw**, with one call instead of two. The review step added nothing on this measure.
 - **The only measured difference is size.** A plain rewrite made the plan three to four times longer. A review followed by a revision made it about one and a half times longer. The grader did not count the added length as a defect.
 - **What the review route still gives** is a list of issues with a decision on each. This test does not measure whether that is worth the second call.
-- **Strongest case against this result:** the planted flaws were already too easy for both reviewers, so any capable model fixes them. The test hit its ceiling and cannot show a gap in either direction. The grader also passed all 93 plans without one regression or new defect, which may mean it was lenient. Confidence that "make it better" matches the review route on easy, self-contained flaws: 80%. Confidence that this carries over to real plans with hidden context: 35%.
+- **Strongest case against this result:** the planted flaws were already too easy for both reviewers, so any capable model fixes them. Every route scored full marks, so the test cannot show a gap in either direction. The grader also passed all 93 plans without one regression or new defect, which may mean it was lenient. My confidence (an estimate) that "make it better" matches the review route on easy, self-contained flaws: 80%. My confidence that this carries over to real plans with hidden context: 35%.
 
 ### 2. A second model, or the same model twice? The same model twice, if it is Claude.
 
@@ -117,13 +123,13 @@ Input: the 54 extra findings judged valid in the main benchmark, grouped by a bl
 | Claude twice | 19 |
 | All four reviews | 20 |
 
-- **Adding Codex to one Claude review added 1.0 issue. Adding a second Claude review added 3.0.** The gain came from a second read, not from a different model.
+- **Adding Codex to one Claude review added 1.0 issue. Adding a second Claude review added 3.0.** By this grader's count the gain came from a second read, not from a different model. A Codex grader agreed with the Claude grader on only 16 of 30 findings ([follow-up](#follow-up-a-second-grader-from-the-other-family-2026-11-20)).
 - **Codex found 1 issue of the 20 that no Claude review found.**
-- **Strongest case against:** the grader that judged the findings valid is Claude, and it may favour findings written the way Claude writes. The counts are small (20 issues, 9 plans). In the earlier pilot on three real plans, Codex raised 2 accepted issues that Claude did not. Confidence that Claude twice finds at least as many valid issues as one of each on plans like these: 70%.
+- **Strongest case against:** the grader that judged the findings valid is Claude, and it may favour findings written the way Claude writes. The counts are small (20 issues, 9 plans). In the earlier pilot on three real plans, Codex raised 2 accepted issues that Claude did not. My confidence (an estimate) that Claude twice finds at least as many valid issues as one of each on plans like these: 70%.
 
 ### 3. Is Claude still less reliable with the current validator? No.
 
-The Claude run was repeated with the validator as it ships now: **24 of 24 reviews passed the format check** (21 of 24 in the main run). The three earlier rejections were all a closing sentence after the required format, which the validator now drops. One rerun, not graded. Confidence that the format gap between the reviewers is closed: 75%.
+The Claude run was repeated with the validator as it ships now: **24 of 24 reviews passed the format check** (21 of 24 in the main run). The three earlier rejections were all a closing sentence after the required format, which the validator now drops. One rerun, not graded. My confidence (an estimate) that the format gap between the reviewers is closed: 75%.
 
 ### 4. Does the stakes rule fire correctly? On one of the two consequential pairs.
 
@@ -137,7 +143,7 @@ Each model classified each of the 12 plans once, using the wording of the skill.
 | Forecast pair (deployed to stores) called consequential | 0 / 2 | 0 / 2 |
 
 - **No false alarms, and both models missed the same pair.** The forecast plan says the service "will be deployed to stores", and neither model read that as material money.
-- **Strongest case against the label:** a reasonable person could also call the forecast plan routine, so this may be a labelling disagreement, not a model error. Either way the rule as worded does not catch "an error here costs money later". Confidence that the rule misses indirect money risk: 65%.
+- **Strongest case against the label:** a reasonable person could also call the forecast plan routine, so this may be a labelling disagreement, not a model error. Either way the rule as worded does not catch "an error here costs money later". My confidence (an estimate) that the rule misses indirect money risk: 65%.
 
 ### 5. A reworded stakes rule: 16 of 16 for both models
 
@@ -150,11 +156,11 @@ The new wording names indirect money risk: "a mistake in the plan or in what it 
 | Routine plans called consequential | 0 / 10 | 0 / 10 |
 
 - **Both models passed the frozen bar, so the skill now uses this wording.**
-- **Why it is weaker evidence than it looks:** I wrote the new wording after seeing which plans were missed, and I wrote the held-out plans and their labels. The held-out plans were never shown to a model before this run, but four plans is a smoke check. Confidence that the new wording catches indirect money risk on plans I have not seen: 70%.
+- **Why it is weaker evidence than it looks:** I wrote the new wording after seeing which plans were missed, and I wrote the held-out plans and their labels. The held-out plans were never shown to a model before this run, but four plans is a smoke check. The other 12 are the plans the wording was changed after, so they are not a fair test of it. My confidence (an estimate) that the new wording catches indirect money risk on plans I have not seen: 70%.
 
 ### What this changes
 
-- **The claim "a second model catches what the first misses" is not supported here.** The supported claim is narrower: a fresh read with no chat history finds real issues, and a second fresh read finds more.
+- **The claim "a second model catches what the first misses" is not supported here.** The supported claim is narrower: a fresh read with no chat history raises issues I agreed with on my own plans, and a second fresh read raises more (by the Claude grader).
 - **When a plain "make it better" is enough:** short, self-contained plans where a longer plan is acceptable and no record of decisions is needed.
 - **When the review route is the better fit (not measured, my reasoning):** when the plan should stay short, when each change needs a reason on record, or when the writer's chat holds context that a blind rewrite would overwrite.
 - **Not tested:** real plans, flaws that need outside knowledge, and a long chat that already holds the reasoning.
@@ -173,7 +179,7 @@ The tests above count review findings. This one checks the thing that gets built
 | Claude cost reported per run (Codex reports none) | $0.04 | $0.15 | $0.14 | $0.24 |
 | Median length of the code | 21 lines | 91 lines | 74 lines | 83 lines |
 
-**Result: plain chat won.** Every arm passed every hidden test on the first build, so preparation could not add anything, and it cost 3 to 15 times the tokens (computed from the means). The code from the prepared arms was about four times longer, because the plans and rewritten prompts asked for input checks and self-tests that the user never asked for.
+**Result: plain chat was enough.** Every arm passed every hidden test on the first build, so preparation could not add anything, and it cost 3 to 15 times the tokens (computed from the means). The code from the prepared arms was about four times longer, because the plans and rewritten prompts asked for input checks and self-tests that the user never asked for.
 
 **The decision rule, applied as written.** `/challenge` beat plain chat by 0 of 12, under the 2 needed: on small coding tasks like these the workflow is not worth its tokens. It beat the plan-only arm by 0 of 12: the review step added nothing measurable beyond writing the plan.
 
@@ -183,13 +189,15 @@ The tests above count review findings. This one checks the thing that gets built
 
 **A fault in my harness, found after the run.** The first grader pasted the model's code and the hidden tests into one file. The prepared arms wrote their own self-tests, which ran in place of the hidden ones, so 21 correct first builds were recorded as "crashed" and triggered 30 reprompts that should not have happened (one run looped to the limit of 10). The grader now imports the answer as a module. The table above is regraded offline from the saved first replies with no new model call; the tasks and hidden tests were not changed. As first recorded, the passes were 12, 5, 5 and 5 of 12. The 30 wasted reprompts are in the run files and are left out of the token numbers above.
 
-Strongest case against this result: the test hit its ceiling. Six functions with every needed fact in the prompt are exactly the work a good model does right the first time, so the test could only show that planning costs more, never that it helps. It says nothing about work where the prompt is missing facts, where the plan would make the model ask a question, or where the mistake only shows up weeks later. Confidence that plain chat is the right choice for small, checkable coding tasks: about 85 percent. Confidence that this carries over to large or hard-to-check work: low, not tested.
+Strongest case against this result: every arm scored full marks. Six functions with every needed fact in the prompt are exactly the work a good model does right the first time, so the test could only show that planning costs more, never that it helps. It says nothing about work where the prompt is missing facts, where the plan would make the model ask a question, or where the mistake only shows up weeks later. My confidence (an estimate) that plain chat is the right choice for small, checkable coding tasks: about 85 percent. My confidence that this carries over to large or hard-to-check work: low, not tested.
 
 Reprint the numbers with `python evals/outcome/outcome.py report`.
 
 ### Second outcome test: the prompt leaves out a fact
 
-The first test's strongest objection was that every fact was in the prompt. This one removes them: the same six functions and hidden tests, but the prompts leave out the tick rate, the time-zone rule, the expiry time, the crop geometry and the rest. A simulated user hands over the full facts sheet whenever an arm asks a question. `ask` is plain chat told that it may ask. Rules frozen before the first call ([missing.md](../evals/outcome/missing.md), commit `a412ae4`). 48 runs, no failed calls ([runs/outcome-missing-*](../runs/)).
+![First builds passed out of 12 with 95% intervals: plain chat that can't ask 2, plain chat that may ask 12, plan with a questions step 11, plan plus challenge review 10. Total tokens: 99,093; 42,328; 74,323; 337,609.](missing-fact.svg)
+
+The first test's strongest objection was that every fact was in the prompt. This one removes them: the same six functions and hidden tests, but the prompts leave out the tick rate, the time-zone rule, the expiry time, the crop geometry and the rest. A simulated user hands over the full facts sheet whenever an arm asks a question. `ask` is plain chat told that it may ask. Rules frozen before the first call ([missing.md](../evals/outcome/missing.md), commit `a412ae4`). 48 runs, no failed calls. The 12 runs per arm are six tasks run twice, so they are related ([runs/outcome-missing-*](../runs/)).
 
 | Measured, 12 runs per arm | Plain chat (cannot ask) | Plain chat, may ask | Plan with a questions step | Plan + `/challenge` |
 | --- | ---: | ---: | ---: | ---: |
@@ -211,7 +219,7 @@ The first test's strongest objection was that every fact was in the prompt. This
 
 **Without asking, reprompts did not recover what cannot be guessed.** Plain chat solved the four tasks whose facts are guessable from a failing case within 3 reprompts, and never solved the timer (tick rate and width) or the crop (geometry). It spent more tokens than `ask` doing so.
 
-Strongest case against this result: the simulated user is generous (any question unlocks every fact) and the tasks are small enough that one question covers them. A real user answers only what was asked, and a large task has facts that only show up halfway through, which is where a written plan might help. Confidence that "tell chat it may ask" is enough for small tasks with missing facts: about 80 percent. For large tasks: not tested.
+Strongest case against this result: the simulated user is generous (any question unlocks every fact) and the tasks are small enough that one question covers them. A real user answers only what was asked, and a large task has facts that only show up halfway through, which is where a written plan might help. My confidence (an estimate) that "tell chat it may ask" is enough for small tasks with missing facts: about 80 percent. For large tasks: not tested.
 
 Reprint with `python evals/outcome/outcome.py report --suite missing`.
 
@@ -224,11 +232,13 @@ Reprint with `python evals/outcome/outcome.py report --suite missing`.
 | The task is small. If a fact may be missing, say "ask me if anything is unclear" | The plan rests on assumptions that running the code will not reveal |
 | | You want a short plan with a written reason for each change |
 
-The first column is measured here. The second is supported only by the pilot on three real plans (20 issues, all accepted) and is otherwise my reasoning.
+The first column is measured here. The second is supported only by the pilot on three real plans (20 issues, all accepted, with me as the only judge) and is otherwise my reasoning.
 
 ## Follow-up: a second grader from the other family (2026-11-20)
 
 Every extra finding in this study was judged by one Claude grader, and Claude also wrote half the reviews. To check that grader, Codex regraded 30 extra findings blind: 15 from Codex reviews and 15 from Claude reviews, drawn with a fixed seed from those the Claude grader had called valid or unsupported. Codex saw the plan, one finding and the same three definitions, with no reviewer name and no earlier judgment. Rules were committed before the first call ([regrade.md](../evals/plan-review/regrade.md)). 30 calls, none failed ([runs/regrade](../runs/regrade/)).
+
+![Waffle chart of 30 findings: on the 15 Codex wrote, the two graders agreed on 11; on the 15 Claude wrote, they agreed on 5](graders.svg)
 
 | Measured | Findings Codex wrote | Findings Claude wrote |
 | --- | ---: | ---: |
@@ -281,11 +291,16 @@ Exact 95% intervals (Clopper-Pearson), computed by [evals/intervals.py](../evals
 - Grading is not fully repeatable. The 55 Codex findings were graded twice by separate blind graders. They agreed on 47 (85%). All disagreements were between valid, unsupported and unclear. None changed a seed match or a false alarm. The earlier pass is kept in [runs/portfolio-score-codex](../runs/portfolio-score-codex/).
 - Two repeats of the same plan are related, not independent. Twelve plans is a small set.
 - Effort settings differ in the main comparison (Codex low, Claude medium), as the skill ships them. The follow-up above reruns Codex at medium.
+- **The blinding only hides file names.** The scorer renames each critique to a random id, but it writes the id-to-reviewer table (`mapping.json`) in the same folder as the blind copies. The critiques also look different: the median Codex critique has 115 words and 2 issues, the median Claude one 263 words and 5 issues. A grader could tell the two apart, so "blind" means the label was hidden, not the source.
+- **The main grader's prompt and model were not saved.** The rules it followed are in [scoring.md](../evals/plan-review/scoring.md), and its rows are in [runs/portfolio-score](../runs/portfolio-score/), but not the exact prompt or model version. The grading cannot be rerun exactly.
+- **The second grader changed more than the model.** The Codex regrade used its own frozen prompt and saw one finding at a time with the plan. The Claude grader saw whole critiques. So the 16 of 30 agreement mixes three changes: model family, prompt and context. It does not show which one caused the split.
+- **Runs went in a fixed order.** The runner goes through the plans in name order, repeat 1 before repeat 2, with no shuffling. The two reviewers ran as separate batches on 2026-11-19: Codex first, Claude about two hours later. Any drift, such as service load or rate limits, lines up with reviewer and plan order instead of averaging out.
+- **Most older rows have no time.** The benchmark runs record when each call finished. The follow-up, outcome and regrade rows did not until 2026-11-30, so their order and timing cannot be checked from the files.
 - The Codex model is unknown because the CLI did not report it.
 
 ## What I would do next
 
-- Write harder plans, where a flaw only shows when two steps are read together, so the blocker test stops hitting its ceiling.
+- Write harder plans, where a flaw only shows when two steps are read together, so the blocker test can separate the reviewers.
 - Have a person grade the 30 findings on [runs/regrade/sheet.md](../runs/regrade/sheet.md), to settle which AI grader to trust.
 - Test the reworded stakes rule on plans someone else writes and labels.
 - Repeat the "make it better" comparison on real plans, where the writer's chat holds context the plan text does not.

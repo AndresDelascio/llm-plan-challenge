@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 264" width="880" height="264" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
   <title id="t">When to plan and challenge, and when to just chat</title>
-  <desc id="d">Start with a task for an AI assistant. Ask: can you check the result in a minute and undo it easily? If yes, use plain chat with no plan and add "ask me if a fact is missing". If no, plan it and run /challenge: a routine plan goes to Codex in about 7 seconds, and a high-stakes plan makes it ask before using Claude. The yes branch is measured on small Python tasks; the no branch rests on three real plans and judgment.</desc>
+  <desc id="d">Start with a task for an AI assistant. Ask: can you check the result in a minute and undo it easily? If yes, use plain chat with no plan and add "ask me if a fact is missing". If no, plan it and run /challenge: a routine plan goes to Codex, or to Claude when only Claude is installed, and for a high-stakes plan it asks you first. The yes branch is measured on small Python tasks; the no branch rests on three real plans and judgment.</desc>
   <defs>
     <marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto">
       <path d="M0,0 L8,4 L0,8 z" fill="#52514e"/>
@@ -27,8 +27,8 @@
 
     <rect x="560" y="140" width="300" height="80" rx="10" fill="#eef4fc" stroke="#2a78d6" stroke-width="1.5"/>
     <text x="576" y="164" font-size="13" font-weight="600" fill="#0b0b0b">Plan it, then run /challenge.</text>
-    <text x="576" y="184">Routine plan: Codex reviews it in about 7 s.</text>
-    <text x="576" y="202">High stakes: it asks before using Claude.</text>
+    <text x="576" y="184">Routine: Codex if installed, else Claude.</text>
+    <text x="576" y="202">High stakes: it asks you first.</text>
 
     <text x="512" y="90" font-size="12" font-weight="700" fill="#1baf7a">Yes</text>
     <text x="514" y="172" font-size="12" font-weight="700" fill="#2a78d6">No</text>

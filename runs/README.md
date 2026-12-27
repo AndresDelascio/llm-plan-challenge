@@ -11,6 +11,7 @@ Every model reply behind the numbers in [docs/portfolio-results.md](../docs/port
 | `followup-better-*/`, `followup-revise-*/` | "Make it better" against review then revise |
 | `followup-claude-validator/` | Claude rerun with the current format check |
 | `followup-stakes/` | Stakes rule: each model labels each plan routine or consequential |
+| `followup-stakes2/` | The reworded stakes rule on the same 12 plans and four new ones (`h01` to `h04`) |
 | `followup-score/` | Grading for the follow-up tests |
 | `outcome-plain/`, `outcome-better/`, `outcome-plan/`, `outcome-challenge/` | Outcome test: one JSON per run with every prompt, reply, token count and test result |
 | `outcome-missing-plain/`, `-ask/`, `-plan/`, `-challenge/` | Missing-fact outcome test: same layout as the outcome test, plus whether the run asked and got the facts |

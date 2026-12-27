@@ -1,7 +1,11 @@
 """The hidden tests of the outcome test must pass on a correct answer and fail on the naive one."""
 
+import io
+import json
 from pathlib import Path
+import subprocess
 import sys
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -113,6 +117,25 @@ class HiddenTests(unittest.TestCase):
 
     def test_a_hang_or_a_crash_counts_as_a_failure(self):
         self.assertEqual(outcome.grade("t1-gate", "import nothing_like_this"), "the code crashed when it was loaded")
+
+    def test_only_a_regrade_gets_the_long_limit_and_it_names_a_new_failure(self):
+        run = {"arm": "plain", "task": "t1-gate", "suite": "full", "solved_at": 0, "note": None, "steps": [{
+            "phase": "build", "provider": "claude", "wall_ms": 1, "usage": None, "error": None, "symptom": None,
+            "reply": "```python\nx = 1\n```"}]}
+        limits = []
+
+        def too_slow(command, **kwargs):
+            limits.append(kwargs["timeout"])
+            raise subprocess.TimeoutExpired(command, kwargs["timeout"])
+
+        with tempfile.TemporaryDirectory() as folder, patch.object(outcome.review, "run_limited", too_slow), patch(
+            "sys.stderr", io.StringIO()
+        ) as stderr:
+            Path(folder, "t1-gate-1.json").write_text(json.dumps(run), encoding="utf-8")
+            self.assertEqual(outcome.summary(Path(folder))["first_try_regraded"], 0)
+            self.assertEqual(outcome.grade("t1-gate", "x = 1"), "the code did not finish in 10 seconds")
+        self.assertEqual(limits, [60, 10])
+        self.assertEqual(stderr.getvalue(), "regrade: plain t1-gate failed: the code did not finish in 60 seconds\n")
 
 
 class MissingFactSuite(unittest.TestCase):

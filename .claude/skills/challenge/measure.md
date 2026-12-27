@@ -1,5 +1,7 @@
 # Two-reviewer modes
 
+In both modes, if the runner prints text it did not save, treat any concern in it as one more issue from that run.
+
 ## `both`
 
 1. Run Codex, then Claude, once each against the untouched `plan-v1.md`. Pass only the plan and rubric to each CLI. Save separate critiques. Never pass the other review as context.

@@ -1,9 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 300" width="880" height="300" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
-  <title id="t">When the prompt leaves out a fact, asking beats planning</title>
-  <desc id="d">First builds that passed the hidden tests, out of 12, with 95 percent intervals: plain chat that cannot ask 2 (2.1 to 48.4 percent); plain chat that may ask 12 (73.5 to 100 percent); plan with a questions step 11 (61.5 to 99.8 percent); plan plus /challenge review 10 (51.6 to 97.9 percent). Total tokens for the 12 runs: 99,093; 42,328; 74,323; 337,609.</desc>
-  <rect x="0.5" y="0.5" width="879" height="299" rx="8" fill="#fcfcfb" stroke="#e3e2de"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 336" width="880" height="336" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title id="t">When the prompt leaves out a fact, asking did as well as planning</title>
+  <desc id="d">First builds that passed the hidden tests, out of 12, with 95 percent intervals: plain chat that cannot ask 2 (2.1 to 48.4 percent); plain chat that may ask 12 (73.5 to 100 percent); plan with a questions step 11 (61.5 to 99.8 percent); plan plus /challenge review 10 (51.6 to 97.9 percent). Total tokens for the 12 runs: 99,093; 42,328; 74,323; 337,609. The 12 runs are 6 tasks run twice, so they are related and the real uncertainty is wider than the intervals.</desc>
+  <rect x="0.5" y="0.5" width="879" height="335" rx="8" fill="#fcfcfb" stroke="#e3e2de"/>
 
-  <text x="20" y="32" font-size="16" font-weight="600" fill="#0b0b0b">When the prompt leaves out a fact, asking beats planning</text>
+  <text x="20" y="32" font-size="16" font-weight="600" fill="#0b0b0b">When the prompt leaves out a fact, asking did as well as planning</text>
   <text x="20" y="52" font-size="12" fill="#52514e">6 small coding tasks, run twice each (12 runs per approach), with key facts left out of each prompt. Hidden tests judge the first build.</text>
 
   <text x="212" y="86" font-size="12" font-weight="600" fill="#0b0b0b">First builds passed, of 12 (bar) and 95% interval (line)</text>
@@ -52,6 +52,8 @@
   <line x1="212" y1="96" x2="212" y2="232" stroke="#b9b8b3"/>
   <line x1="600" y1="96" x2="600" y2="232" stroke="#b9b8b3"/>
 
-  <text x="20" y="262" font-size="11" fill="#6b6a66">12 of 12 is not “always”: its 95% interval runs down to 73.5% (Clopper-Pearson, evals/intervals.py).</text>
-  <text x="20" y="280" font-size="11" fill="#6b6a66">The simulated user answered every question fully, which favours asking. Real users may not.</text>
+  <text x="20" y="262" font-size="12" fill="#0b0b0b">Chat that may ask used 0.57 times the tokens of the plan and 0.13 times the tokens of the reviewed plan.</text>
+  <text x="20" y="284" font-size="11" fill="#6b6a66">The 12 runs are 6 tasks run twice. Two runs of one task are related, so the real uncertainty is wider than the lines show.</text>
+  <text x="20" y="302" font-size="11" fill="#6b6a66">12 of 12 is not “always”: its 95% interval runs down to 73.5% (Clopper-Pearson, evals/intervals.py).</text>
+  <text x="20" y="320" font-size="11" fill="#6b6a66">The simulated user answered every question fully, which favours asking. Real users may not.</text>
 </svg>

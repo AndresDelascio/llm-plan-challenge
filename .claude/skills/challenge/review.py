@@ -1,6 +1,7 @@
 """Run and validate one independent plan critique (Python 3.9+)."""
 
 import argparse
+import contextlib
 import json
 import os
 from pathlib import Path
@@ -8,6 +9,7 @@ import re
 import shutil
 import signal
 import subprocess
+import sys
 import tempfile
 from time import monotonic
 
@@ -23,6 +25,9 @@ VERDICTS = {
     "PROCEED WITH CHANGES": "changes",
     "NO BLOCKING ISSUES": "clear",
 }
+# An issue in another style: "**2. [Blocker] Data lost**", "1. Blocker: ...", "**Failure** - ..." or "- Fix: ...".
+ISSUE_TAG = re.compile(r"\[[\W_]*(blocker|major|minor)[\W_]*\]", re.I)
+ISSUE_LINE = re.compile(r"[\W\d_]*(failure|fix|blocker|major|minor|severity)[\W_]*[:)\u2013\u2014-]", re.I)
 
 
 class ReviewError(Exception):
@@ -30,20 +35,22 @@ class ReviewError(Exception):
 
 
 def run_limited(command, *, input, cwd, env, timeout):
-    """subprocess.run with a timeout that also stops grandchildren. On Windows the CLIs are .cmd
-    shims: subprocess.run kills only the shim, and then waits for Node, which still holds the
-    output pipe (measured: a 2 s timeout returned after 20 s)."""
+    """subprocess.run that also stops grandchildren on a timeout, Ctrl-C or any other error. On
+    Windows the CLIs are .cmd shims: subprocess.run kills only the shim, and then waits for Node,
+    which still holds the output pipe (measured: a 2 s timeout returned after 20 s). On Linux and
+    macOS the child has its own session, so Ctrl-C in the terminal does not reach it."""
     process = subprocess.Popen(
         command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
         encoding="utf-8", errors="replace", cwd=cwd, env=env, start_new_session=os.name != "nt",
     )
     try:
         stdout, stderr = process.communicate(input, timeout=timeout)
-    except subprocess.TimeoutExpired:
+    except BaseException:  # Ctrl-C is not an Exception
         if os.name == "nt":
             subprocess.run(["taskkill", "/F", "/T", "/PID", str(process.pid)], capture_output=True)
         else:
-            os.killpg(process.pid, signal.SIGKILL)
+            with contextlib.suppress(ProcessLookupError, PermissionError):  # already gone (macOS: EPERM)
+                os.killpg(process.pid, signal.SIGKILL)
         process.communicate()
         raise
     return subprocess.CompletedProcess(command, process.returncode, stdout, stderr)
@@ -51,13 +58,15 @@ def run_limited(command, *, input, cwd, env, timeout):
 
 def validate(text):
     # Claude sometimes adds a closing remark after the required format (3 of 24 benchmark runs).
-    # Drop it and keep the review. Text followed by another issue heading is still rejected.
+    # Drop it and keep the review. Text that looks like another issue is still rejected; save_review
+    # prints whatever is dropped, because a style not listed above can still get here.
     kept, count = [], 0
     rest = iter(text.splitlines())
     for line in rest:
         if line.strip():
             if count % 3 == 1 and not line.strip().startswith("### "):
-                if any(later.strip().startswith("### ") for later in rest):
+                if any(extra.strip().startswith("### ") or ISSUE_TAG.search(extra) or ISSUE_LINE.match(extra)
+                       for extra in (line, *rest)):
                     raise ReviewError("invalid issue count or format")
                 break
             count += 1
@@ -120,6 +129,22 @@ def parse_claude(stdout):
     return response["result"], response.get("usage"), extra
 
 
+def failure_detail(stdout, stderr, plan):
+    """The CLI's own last error line, or "" when it could repeat the plan: error messages get logged."""
+    lines = [line.strip() for line in stderr.splitlines() if line.strip()]
+    if not lines and not re.search(r"^\s*\[?\s*\{", stdout, re.M):  # JSON output is not a message
+        lines = [line.strip() for line in stdout.splitlines() if line.strip()]
+    if not lines:
+        return ""
+    word = re.compile(r"[^\W_]+")  # outside the f-string: a backslash inside one needs Python 3.12
+    detail, source = (f" {' '.join(word.findall(text.lower()))} " for text in (lines[-1], plan))
+    for text, other in ((detail, source), (source, detail)):
+        words = text.split()  # a run of four shared words, or all of a shorter text, counts as a repeat
+        if any(f" {' '.join(words[i:i + 4])} " in other for i in range(max(1, len(words) - 3))):
+            return ""
+    return lines[-1] if len(lines[-1]) <= 200 else lines[-1][:200] + "..."
+
+
 def review(provider, plan, rubric, model=None, effort=None):
     executable = shutil.which(provider)
     if not executable:
@@ -162,7 +187,9 @@ def review(provider, plan, rubric, model=None, effort=None):
         details = (result.stdout + result.stderr).lower()
         if any(hint in details for hint in ("not logged in", "please run /login", "unauthorized", "401 unauthorized")):
             raise ReviewError(f"{provider} requires sign-in")
-        raise ReviewError(f"{provider} exited with code {result.returncode}; check CLI setup and connectivity")
+        detail = failure_detail(result.stdout, result.stderr, plan)
+        raise ReviewError(f"{provider} exited with code {result.returncode}; check CLI setup and connectivity"
+                          + (f": {detail}" if detail else ""))
     try:
         answer, usage, extra = parser(result.stdout)
     except (ValueError, TypeError, KeyError) as error:
@@ -207,6 +234,10 @@ def save_review(provider, plan_path, output, *, model=None, effort=None):
     except OSError:
         usage_path.unlink()
         raise
+    # A remark can still hold a concern in plain prose, so show what validate() dropped.
+    dropped = "\n".join(answer.splitlines()).strip()[len(critique.strip()):].strip()
+    if dropped:
+        print(f"Not saved, text after the review: {dropped}", file=sys.stderr)
 
 
 def main():
@@ -223,7 +254,9 @@ def main():
         cli.exit(1, f"NOT CHALLENGED: {args.critic} timed out after {TIMEOUT}s\n")
     except (ReviewError, OSError, UnicodeError) as error:
         cli.exit(1, f"NOT CHALLENGED: {error}\n")
-    print(f"Saved {args.output}")
+    # A Windows pipe uses the ANSI code page. The critique is saved, so a path it cannot encode must not fail the run.
+    encoding = sys.stdout.encoding or "utf-8"
+    print(f"Saved {args.output}".encode(encoding, "backslashreplace").decode(encoding))
 
 
 if __name__ == "__main__":
